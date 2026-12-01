@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#00ff00">
     <meta name="description" content="Repertório de músicas - BlueVox">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1803,6 +1803,69 @@
             }
         }
     </style>
+    <style id="visual-moderno">
+:root{--surf:color-mix(in srgb,var(--cor-texto) 5%,var(--cor-fundo));--surf2:color-mix(in srgb,var(--cor-texto) 9%,var(--cor-fundo));--line:color-mix(in srgb,var(--cor-texto) 13%,transparent);--r:16px}
+body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cor-fundo);color:var(--cor-texto);padding:max(14px,env(safe-area-inset-top)) 14px 0;-webkit-font-smoothing:antialiased}
+.container{max-width:760px}
+.search-bar{display:flex;gap:8px;position:sticky;top:0;z-index:20;padding:8px 0 10px;background:linear-gradient(var(--cor-fundo) 80%,transparent)}
+.search-bar input{flex:1;min-width:0;background:var(--surf);border:1px solid var(--line);color:var(--cor-texto);border-radius:999px;padding:13px 18px;font-size:1rem;outline:none}
+.search-bar input:focus{border-color:var(--cor-primaria);box-shadow:0 0 0 3px color-mix(in srgb,var(--cor-primaria) 25%,transparent)}
+.chip{background:var(--surf);border:1px solid var(--line);color:var(--cor-secundaria);border-radius:999px;padding:0 16px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--cor-primaria);color:var(--cor-fundo);border-color:transparent}
+.music-list{margin:6px 0 20px}
+.music-item{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:8px;transition:transform .15s,background .15s}
+.music-item:hover{background:var(--surf2);border-color:color-mix(in srgb,var(--cor-primaria) 50%,transparent);transform:none}
+.music-item:active{transform:scale(.99)}
+.music-name{color:var(--cor-texto);font-weight:650;font-size:1.05rem;letter-spacing:.01em}
+.music-bpm{background:color-mix(in srgb,var(--cor-primaria) 14%,transparent);color:var(--cor-primaria);border:0;border-radius:999px;font-weight:600;padding:4px 10px}
+.action-btn{background:transparent;border:0;font-size:1.25rem;width:42px;height:42px;border-radius:50%;cursor:pointer}
+.action-btn:hover{background:var(--surf2)}
+.sem-resultado{text-align:center;color:var(--cor-secundaria);padding:40px 0}
+.btn{background:var(--cor-botao);color:var(--cor-primaria);border:1px solid var(--line);border-radius:12px;padding:13px 18px;font-weight:600;transition:background .15s}
+.btn:hover{background:var(--cor-hover)}
+.btn-add{background:var(--cor-primaria);color:var(--cor-fundo);border-color:transparent}
+.btn-add:hover{background:var(--cor-primaria);filter:brightness(1.1)}
+.btn-secondary{background:transparent;color:var(--cor-secundaria)}
+.btn-delete{background:#3a1414;color:#ff8a8a}
+.empty-state,.install-prompt,.update-alert,.setlist-container{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);color:var(--cor-texto)}
+.empty-state h2,.section-title{color:var(--cor-texto)}
+.expandable-section{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:8px}
+.section-header{background:transparent;padding:14px 16px}
+.section-header h3{color:var(--cor-secundaria);font-size:.8rem;letter-spacing:.12em}
+.setlist-item{background:var(--surf2);border:1px solid var(--line);border-radius:12px}
+.setlist-item.active{border-color:var(--cor-primaria);background:color-mix(in srgb,var(--cor-primaria) 14%,transparent)}
+.footer{background:transparent;border:0;color:var(--cor-secundaria);font-size:.75rem;padding:18px 0 max(18px,env(safe-area-inset-bottom))}
+.modal{background:var(--cor-fundo)}
+.modal-content{background:var(--cor-fundo)}
+.modal-header{background:color-mix(in srgb,var(--cor-fundo) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+.modal-header h2{color:var(--cor-texto);font-size:1.05rem}
+.font-btn,.scroll-btn,.speed-btn,.view-mode-btn,.metronome-btn,.vs-btn,.close{background:var(--surf);color:var(--cor-primaria);border:1px solid var(--line);border-radius:10px}
+.scroll-btn.active,.metronome-btn.active,.view-mode-btn.active,.vs-btn.playing{background:var(--cor-primaria);color:var(--cor-fundo)}
+.lyrics-content{line-height:1.55;max-width:820px;margin:0 auto;padding:28px 16px 140px}
+.normal-line{color:var(--cor-texto);margin:6px 0}
+.yellow-line{color:var(--cor-destaque)!important;text-shadow:none;margin:14px 0}
+.orange-chord{color:#ffa24c!important;background:rgba(255,162,76,.12);border-radius:6px;padding:0 6px;text-shadow:none}
+.form-input,.bpm-input{background:var(--surf);border:1px solid var(--line);color:var(--cor-texto);border-radius:12px}
+.form-input:focus{outline:0;border-color:var(--cor-primaria)}
+.add-form,.edit-form,.config-form,.notes-content,.import-option{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);color:var(--cor-texto)}
+.import-option.selected{border-color:var(--cor-primaria)}
+.nav-btn,.notes-float-btn,.vs-float-btn{border-radius:50%;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.string-btn{background:var(--surf);border:1px solid var(--line);border-radius:14px;color:var(--cor-primaria)}
+.string-btn.playing{background:var(--cor-primaria);color:var(--cor-fundo)}
+
+.music-info{flex-wrap:wrap;gap:4px 8px;align-items:center}
+.music-name{flex:1 1 100%;white-space:normal;padding-right:0}
+.music-bpm{font-size:.72rem;margin:0}
+.music-notes{background:transparent!important;border:0!important;padding:0 4px!important;font-size:.95rem}
+.action-btn.setlist-btn.active{background:color-mix(in srgb,var(--cor-destaque) 18%,transparent)!important;border:0!important;box-shadow:none!important}
+.action-btn{color:var(--cor-secundaria)}
+.modal-title-container{flex-wrap:wrap;gap:6px 8px;min-width:0}
+.modal-title-container h2{flex:1 1 100%;white-space:normal;font-size:1.1rem;line-height:1.2}
+.modal-title-container .separator{display:none}
+.notes-float-btn,.vs-float-btn{width:46px!important;height:46px!important;right:12px!important;background:var(--cor-botao)!important;color:var(--cor-primaria)!important;border:1px solid var(--line)!important;box-shadow:0 6px 20px rgba(0,0,0,.55)!important;animation:none!important;font-size:1rem}
+.vs-float-btn.playing{background:var(--cor-primaria)!important;color:var(--cor-fundo)!important}
+
+    </style>
 </head>
 <body>
     <div class="container">
@@ -1875,6 +1938,10 @@
             </div>
         </div>
         
+        <div id="search-bar" class="search-bar" style="display:none;">
+            <input id="busca" type="search" placeholder="Buscar música…" autocomplete="off" oninput="exibirListaMusicas()">
+            <button id="filtro-setlist" class="chip" onclick="toggleFiltroSetlist()">⭐ Setlist</button>
+        </div>
         <div id="music-list" class="music-list" style="display: none;"></div>
         
         <!-- SETLIST PARA SHOW -->
@@ -2541,52 +2608,40 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         };
 
         const temas = {
-            green: {
-                primaria: '#00ff00',
-                secundaria: '#00aa00',
-                fundo: '#000000',
-                texto: '#00ff00',
-                destaque: '#ffff00',
-                botao: '#003300',
-                hover: '#004400'
-            },
-            blue: {
-                primaria: '#0088ff',
-                secundaria: '#0066cc',
-                fundo: '#000033',
-                texto: '#0088ff',
-                destaque: '#00ffff',
-                botao: '#003366',
-                hover: '#004477'
-            },
-            red: {
-                primaria: '#ff4444',
-                secundaria: '#cc0000',
-                fundo: '#330000',
-                texto: '#ff4444',
-                destaque: '#ff8888',
-                botao: '#660000',
-                hover: '#770000'
-            },
-            purple: {
-                primaria: '#cc00ff',
-                secundaria: '#9900cc',
-                fundo: '#1a001a',
-                texto: '#cc00ff',
-                destaque: '#ff88ff',
-                botao: '#330033',
-                hover: '#440044'
-            },
-            orange: {
-                primaria: '#ff8800',
-                secundaria: '#cc6600',
-                fundo: '#331900',
-                texto: '#ff8800',
-                destaque: '#ffcc00',
-                botao: '#663300',
-                hover: '#774400'
-            }
+            green:  {primaria:'#34d399',secundaria:'#8b95a7',fundo:'#07090b',texto:'#e8ecf1',destaque:'#fde047',botao:'#14211c',hover:'#1b2e27'},
+            blue:   {primaria:'#5b9dff',secundaria:'#8b95a7',fundo:'#070a12',texto:'#e8ecf1',destaque:'#67e8f9',botao:'#14203a',hover:'#1b2b4d'},
+            red:    {primaria:'#ff6b6b',secundaria:'#8b95a7',fundo:'#0d0809',texto:'#e8ecf1',destaque:'#ffb4a8',botao:'#2a1416',hover:'#3a1b1e'},
+            purple: {primaria:'#b794ff',secundaria:'#8b95a7',fundo:'#0a0810',texto:'#e8ecf1',destaque:'#f0abfc',botao:'#1f1830',hover:'#2b2142'},
+            orange: {primaria:'#ffa24c',secundaria:'#8b95a7',fundo:'#0c0906',texto:'#e8ecf1',destaque:'#fde047',botao:'#2a1d10',hover:'#3a2917'}
         };
+
+
+        // ===== TELA SEMPRE LIGADA, GESTOS E TECLADO =====
+        let wakeLock = null;
+        async function manterTelaLigada() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch(e) {} }
+        function liberarTela() { try { wakeLock?.release(); } catch(e) {} wakeLock = null; }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && document.getElementById('music-modal').style.display === 'block') manterTelaLigada();
+        });
+        document.addEventListener('keydown', e => {
+            if (document.getElementById('music-modal').style.display !== 'block' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+            if (e.key === 'ArrowRight') proximaMusica();
+            else if (e.key === 'ArrowLeft') musicaAnterior();
+            else if (e.key === ' ') { e.preventDefault(); toggleAutoScroll(); }
+            else if (e.key === 'Escape') fecharModal();
+        });
+        (function() {
+            let x0 = null, y0 = 0;
+            const el = document.getElementById('music-modal');
+            el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+            el.addEventListener('touchend', e => {
+                if (x0 === null || indiceMusicaAtual === -1) { x0 = null; return; }
+                const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+                x0 = null;
+                if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2) dx < 0 ? proximaMusica() : musicaAnterior();
+            }, {passive:true});
+        })();
+        if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
         // INICIAR APLICAÇÃO
         document.addEventListener('DOMContentLoaded', function() {
@@ -2827,13 +2882,13 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 
         // CONFIGURAÇÕES DE CORES
         function carregarConfiguracoes() {
-            const temaSalvo = localStorage.getItem('temaRepertorio') || 'green';
+            const temaSalvo = localStorage.getItem('temaRepertorio') || 'blue';
             aplicarTema(temaSalvo);
         }
 
         function mostrarConfiguracoes() {
             document.getElementById('config-modal').style.display = 'block';
-            const temaAtual = localStorage.getItem('temaRepertorio') || 'green';
+            const temaAtual = localStorage.getItem('temaRepertorio') || 'blue';
             document.querySelectorAll('.color-option').forEach(option => {
                 option.classList.remove('active');
                 if (option.dataset.theme === temaAtual) {
@@ -2868,7 +2923,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         function resetarTema() {
-            aplicarTema('green');
+            aplicarTema('blue');
         }
 
         // CONTROLES DE FONTE E SCROLL - CORRIGIDO
@@ -3719,12 +3774,21 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         function mostrarInterfaceComMusicas() {
             document.getElementById('empty-state').style.display = 'none';
             document.getElementById('music-list').style.display = 'block';
+            document.getElementById('search-bar').style.display = 'flex';
             document.getElementById('controls').style.display = 'flex';
             exibirListaMusicas();
             atualizarContadorRodape(); // Atualizar o rodapé
         }
 
         // FUNÇÃO EXIBIR LISTA DE MÚSICAS CORRIGIDA
+        let filtroSetlist = false;
+        function toggleFiltroSetlist() {
+            filtroSetlist = !filtroSetlist;
+            document.getElementById('filtro-setlist').classList.toggle('on', filtroSetlist);
+            exibirListaMusicas();
+        }
+        const norm = t => (t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+
         function exibirListaMusicas() {
             const lista = document.getElementById('music-list');
             
@@ -3738,7 +3802,11 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             
             musicas.sort((a, b) => a.nome.localeCompare(b.nome));
             
-            lista.innerHTML = musicas.map((musica, index) => `
+            const q = norm(document.getElementById('busca')?.value.trim());
+            const visiveis = musicas.map((musica, index) => ({musica, index}))
+                .filter(({musica}) => (!q || norm(musica.nome).includes(q)) && (!filtroSetlist || musica.noSetlist));
+            if (!visiveis.length) { lista.innerHTML = '<div class="sem-resultado">Nenhuma música encontrada</div>'; atualizarContadorRodape(); return; }
+            lista.innerHTML = visiveis.map(({musica, index}) => `
                 <div class="music-item" onclick="abrirMusica(${index})">
                     <div class="music-info">
                         <div class="music-name">${musica.nome}</div>
@@ -3965,6 +4033,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         function abrirMusica(index) {
+            manterTelaLigada();
             indiceMusicaAberta = index;
             const musica = musicas[index];
             musicaVSAberta = musica; // Salvar música atual para o VS e Notas
@@ -4070,6 +4139,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         function fecharModal() {
+            liberarTela();
             // Parar auto scroll se estiver ativo
             if (autoScrollAtivo) {
                 pararAutoScroll();
