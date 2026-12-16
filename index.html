@@ -1906,6 +1906,33 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
 .notes-float-btn,.vs-float-btn{width:46px!important;height:46px!important;right:12px!important;background:var(--cor-botao)!important;color:var(--cor-primaria)!important;border:1px solid var(--line)!important;box-shadow:0 6px 20px rgba(0,0,0,.55)!important;animation:none!important;font-size:1rem}
 .vs-float-btn.playing{background:var(--cor-primaria)!important;color:var(--cor-fundo)!important}
 
+
+/* ===== v2.4.0: palco, pedal, metrônomo visual, recados ===== */
+#music-modal.modo-palco .modal-content{background:#000}
+#music-modal.modo-palco .modal-header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}
+#music-modal.modo-palco .modal-header .separator,
+#music-modal.modo-palco .view-mode-controls:not(.palco-controls){display:none!important}
+#music-modal.modo-palco .lyrics-content{max-width:none;line-height:1.45}
+#music-modal.modo-palco .normal-line{color:#fff;font-weight:600}
+#music-modal.modo-palco .yellow-line{font-weight:700}
+#music-modal.modo-palco .orange-chord{color:#ffb347!important;background:rgba(255,162,76,.25);font-weight:800;font-size:1.1em;padding:0 8px}
+.palco-btn.active{background:var(--cor-primaria);color:var(--cor-fundo)}
+.proxima-wrap{position:sticky;top:6px;height:0;overflow:visible;display:flex;justify-content:flex-end;pointer-events:none;z-index:5}
+.proxima-musica{display:none;max-width:60%;margin-right:8px;padding:6px 12px;border-radius:12px;background:rgba(20,20,20,.88);border:1px solid var(--cor-primaria);color:#fff;font-size:15px;line-height:1.3;text-align:right}
+#music-modal.modo-palco .proxima-musica.visivel{display:block}
+.proxima-musica .rotulo{color:var(--cor-primaria);font-size:12px;display:block}
+.proxima-musica .recado{color:var(--cor-destaque);display:block;font-size:13px}
+.recado-atual{margin:0 0 14px;padding:8px 12px;border-left:4px solid var(--cor-destaque);background:rgba(255,255,255,.06);border-radius:8px;color:var(--cor-destaque);font-size:.9em;font-weight:600}
+.setlist-recado{color:var(--cor-destaque);font-size:.8rem;margin-top:2px;opacity:.9}
+.setlist-recado-btn{margin-right:6px;min-width:34px}
+.pulso-metronomo{position:fixed;inset:0;pointer-events:none;z-index:3000;display:none}
+#music-modal .pulso-metronomo{display:block}
+.pulso-metronomo.batida{box-shadow:inset 0 0 0 6px var(--cor-primaria)}
+.pulso-metronomo.batida.acento{box-shadow:inset 0 0 0 14px var(--cor-destaque),inset 0 0 80px var(--cor-destaque)}
+.metronome-btn.pisca{filter:brightness(1.8)}
+.aviso-pedal{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(0,0,0,.9);color:#fff;border:1px solid var(--cor-primaria);padding:10px 16px;border-radius:12px;z-index:3100;font-size:15px;pointer-events:none;max-width:90vw;text-align:center}
+.checkbox-linha{display:flex;align-items:center;gap:10px;margin:8px 0;font-weight:normal;cursor:pointer}
+.checkbox-linha input{width:20px;height:20px}
     </style>
 </head>
 <body>
@@ -2122,7 +2149,7 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
                 <div class="section-content">
                     <div class="backup-options">
                         <button class="btn" onclick="mostrarConfiguracoes()">
-                            🎨 Cores
+                            🎨 Cores e ajustes
                         </button>
                         
                         <button class="btn" onclick="resetarAplicativo()">
@@ -2146,7 +2173,7 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.3.0 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.4.0 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2182,10 +2209,14 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
                     <div class="view-mode-controls">
                         <button class="view-mode-btn" id="view-mode-toggle" onclick="toggleViewMode()" title="Alternar modo de visualização">🔄 Visualização</button>
                     </div>
+                    <div class="view-mode-controls palco-controls">
+                        <button class="view-mode-btn palco-btn" id="palco-toggle" onclick="toggleModoPalco()" title="Modo palco: letra grande e próxima música no canto">🎤 Palco</button>
+                    </div>
                 </div>
                 <button class="close" onclick="fecharModal()">&times;</button>
             </div>
             <div class="modal-body">
+                <div class="proxima-wrap"><div id="proxima-musica" class="proxima-musica"></div></div>
                 <div id="lyrics-content" class="lyrics-content"></div>
             </div>
             <!-- NOVO FOOTER COM BOTÕES DE NAVEGAÇÃO COMPACTOS -->
@@ -2201,6 +2232,9 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
             </div>
         </div>
         
+        <!-- Metrônomo visual: a borda da tela pisca no tempo -->
+        <div id="pulso-metronomo" class="pulso-metronomo"></div>
+
         <!-- ===== BOTÕES FLUTUANTES DENTRO DO MODAL ===== -->
         <!-- BOTÃO DE NOTAS (ACIMA DO VS) -->
         <button id="notes-float-btn" class="notes-float-btn" onclick="toggleNotesBubble()" title="Ver notas da música">📝</button>
@@ -2431,7 +2465,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
     <div id="config-modal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2>🎨 CONFIGURAÇÕES DE CORES</h2>
+                <h2>🎨 CORES E AJUSTES</h2>
                 <button class="close" onclick="fecharConfigModal()">&times;</button>
             </div>
             <div class="modal-body">
@@ -2467,6 +2501,12 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                         </div>
                     </div>
                     
+                    <div class="form-group">
+                        <label>METRÔNOMO DA MÚSICA (♫):</label>
+                        <label class="checkbox-linha"><input type="checkbox" id="cfg-metronomo-visual" onchange="salvarOpcoesMetronomo()"> Piscar a tela no tempo</label>
+                        <label class="checkbox-linha"><input type="checkbox" id="cfg-metronomo-mudo" onchange="salvarOpcoesMetronomo()"> Só piscar, sem o som do clique</label>
+                    </div>
+
                     <div class="form-actions">
                         <button type="button" class="btn btn-secondary" onclick="fecharConfigModal()">Fechar</button>
                         <button type="button" class="btn" onclick="resetarTema()">🔄 Tema Padrão</button>
@@ -2617,6 +2657,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         let tamanhoFonteBase = 14; // ALTERADO: de 16 para 14
         let autoScrollAtivo = false;
         let scrollInterval = null;
+        let scrollDelayTimeout = null;
         let scrollSpeed = 1;
         
         // Variáveis para controle de importação
@@ -2628,6 +2669,15 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         // Variáveis para o setlist
         let setlist = [];
         let indiceMusicaAtual = -1;
+        let recadosSetlist = {};      // recado antes de cada música, pela chave do nome
+        let recadosImportacao = null; // recados vindos de um arquivo importado
+
+        // Modo palco, pedal, metrônomo visual e rolagem no ritmo
+        let modoPalco = localStorage.getItem('modoPalco') === '1';
+        let metronomoVisual = localStorage.getItem('metronomoVisual') !== '0';
+        let metronomoMudo = localStorage.getItem('metronomoMudo') === '1';
+        let pedalArmado = null;        // {direcao, quando}: no fim/início da letra, o próximo toque troca de música
+        let velocidadeEscolhida = false; // o músico mexeu no - / + nesta música
 
         // Variáveis para modos de visualização
         let modoVisualizacaoAtual = 'retrato';
@@ -2704,13 +2754,198 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible' && document.getElementById('music-modal').style.display === 'block') manterTelaLigada();
         });
+        // Teclado e pedal Bluetooth (pedais de partitura enviam Page Down / Page Up ou as setas)
+        // ▶ Page Down ou ↓: rola a letra; no fim, um toque a mais vai para a próxima música
+        // ◀ Page Up ou ↑: rola para cima; no início, um toque a mais volta para a música anterior
+        // → e ←: trocam de música direto
         document.addEventListener('keydown', e => {
-            if (document.getElementById('music-modal').style.display !== 'block' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-            if (e.key === 'ArrowRight') proximaMusica();
-            else if (e.key === 'ArrowLeft') musicaAnterior();
+            if (document.getElementById('music-modal').style.display !== 'block' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+            if (e.key === 'ArrowRight') { if (!e.repeat) proximaMusica(); }
+            else if (e.key === 'ArrowLeft') { if (!e.repeat) musicaAnterior(); }
+            else if (e.key === 'PageDown' || e.key === 'ArrowDown') { e.preventDefault(); pedalAvancar(e.repeat); }
+            else if (e.key === 'PageUp' || e.key === 'ArrowUp') { e.preventDefault(); pedalVoltar(e.repeat); }
             else if (e.key === ' ') { e.preventDefault(); toggleAutoScroll(); }
             else if (e.key === 'Escape') fecharModal();
         });
+
+        function corpoDaLetra() { return document.querySelector('#music-modal .modal-body'); }
+
+        function rolarPara(body, destino) {
+            if (typeof body.scrollTo === 'function') {
+                try { body.scrollTo({ top: destino, behavior: 'smooth' }); return; } catch (e) {}
+            }
+            body.scrollTop = destino;
+        }
+
+        function mostrarAvisoPedal(texto) {
+            let aviso = document.getElementById('aviso-pedal');
+            if (!aviso) {
+                aviso = document.createElement('div');
+                aviso.id = 'aviso-pedal';
+                aviso.className = 'aviso-pedal';
+                document.getElementById('music-modal').appendChild(aviso);
+            }
+            aviso.textContent = texto;
+            aviso.style.display = 'block';
+            clearTimeout(aviso._t);
+            aviso._t = setTimeout(() => { aviso.style.display = 'none'; }, 2500);
+        }
+
+        function esconderAvisoPedal() {
+            const aviso = document.getElementById('aviso-pedal');
+            if (aviso) aviso.style.display = 'none';
+        }
+
+        function nomeNoSetlist(posicao) {
+            const i = setlist[posicao];
+            return musicas[i] ? musicas[i].nome : '';
+        }
+
+        // direcao: 1 desce / próxima música, -1 sobe / música anterior
+        function pedal(direcao, repetido) {
+            const body = corpoDaLetra();
+            if (!body) return;
+            const max = Math.max(0, body.scrollHeight - body.clientHeight);
+            const naPonta = direcao > 0 ? body.scrollTop >= max - 4 : body.scrollTop <= 4;
+            if (!naPonta) {
+                pedalArmado = null;
+                esconderAvisoPedal();
+                const passo = Math.max(60, body.clientHeight * 0.6);
+                rolarPara(body, Math.min(max, Math.max(0, body.scrollTop + direcao * passo)));
+                return;
+            }
+            if (repetido) return; // pedal segurado não troca de música
+            const noSetlist = indiceMusicaAtual !== -1 && setlist.length > 0;
+            if (!noSetlist) {
+                mostrarAvisoPedal(direcao > 0 ? 'Fim da letra' : 'Início da letra');
+                return;
+            }
+            const agora = Date.now();
+            if (pedalArmado && pedalArmado.direcao === direcao && agora - pedalArmado.quando < 5000) {
+                pedalArmado = null;
+                esconderAvisoPedal();
+                if (direcao > 0) proximaMusica(); else musicaAnterior();
+                return;
+            }
+            pedalArmado = { direcao, quando: agora };
+            const alvo = direcao > 0
+                ? (indiceMusicaAtual + 1) % setlist.length
+                : (indiceMusicaAtual - 1 + setlist.length) % setlist.length;
+            mostrarAvisoPedal(`${direcao > 0 ? '⏭️ Toque de novo para a próxima' : '⏮️ Toque de novo para voltar'}: ${nomeNoSetlist(alvo)}`);
+        }
+        function pedalAvancar(repetido) { pedal(1, repetido); }
+        function pedalVoltar(repetido) { pedal(-1, repetido); }
+
+        // ===== MODO PALCO =====
+        function tamanhoFontePalco() { return modoVisualizacaoAtual === 'paisagem' ? 30 : 24; }
+
+        function aplicarFontePalco() {
+            const el = document.getElementById('lyrics-content');
+            if (!el) return;
+            el.style.fontSize = tamanhoFontePalco() + 'px';
+            tamanhoFonteBase = tamanhoFontePalco();
+        }
+
+        function toggleModoPalco() {
+            modoPalco = !modoPalco;
+            localStorage.setItem('modoPalco', modoPalco ? '1' : '0');
+            aplicarModoPalco(true);
+        }
+
+        function aplicarModoPalco(mudouAgora) {
+            const modal = document.getElementById('music-modal');
+            const botao = document.getElementById('palco-toggle');
+            modal.classList.toggle('modo-palco', modoPalco);
+            if (botao) {
+                botao.classList.toggle('active', modoPalco);
+                botao.textContent = modoPalco ? '🎤 Sair do palco' : '🎤 Palco';
+            }
+            if (mudouAgora) {
+                if (modoPalco) aplicarFontePalco();
+                else ajustarFonte(0);
+            }
+            atualizarProximaMusica();
+        }
+
+        function atualizarProximaMusica() {
+            const caixa = document.getElementById('proxima-musica');
+            if (!caixa) return;
+            if (!modoPalco || indiceMusicaAtual === -1 || setlist.length === 0) {
+                caixa.classList.remove('visivel');
+                caixa.innerHTML = '';
+                return;
+            }
+            if (indiceMusicaAtual >= setlist.length - 1) {
+                caixa.innerHTML = '<span class="rotulo">Setlist</span>🏁 Última música';
+            } else {
+                const proxima = musicas[setlist[indiceMusicaAtual + 1]];
+                const recado = proxima ? recadoDaMusica(proxima.nome) : '';
+                caixa.innerHTML = `<span class="rotulo">Próxima</span>${escaparHTML(proxima ? proxima.nome : '')}` +
+                    (recado ? `<span class="recado">💬 ${escaparHTML(recado)}</span>` : '');
+            }
+            caixa.classList.add('visivel');
+        }
+
+        // ===== RECADOS ENTRE MÚSICAS =====
+        function chaveMusica(nome) { return String(nome || '').trim().toUpperCase(); }
+        function recadoDaMusica(nome) { return recadosSetlist[chaveMusica(nome)] || ''; }
+        function escaparHTML(texto) {
+            return String(texto ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function editarRecado(posicao) {
+            const musica = musicas[setlist[posicao]];
+            if (!musica) return;
+            const atual = recadoDaMusica(musica.nome);
+            const novo = prompt(`Recado antes de "${musica.nome}"\n(ex.: troca para violão, fala com o público)\n\nDeixe vazio para apagar.`, atual);
+            if (novo === null) return;
+            const texto = novo.replace(/\s+/g, ' ').trim().slice(0, 120);
+            if (texto) recadosSetlist[chaveMusica(musica.nome)] = texto;
+            else delete recadosSetlist[chaveMusica(musica.nome)];
+            salvarMusicas();
+            exibirSetlist();
+        }
+
+        function extrairRecadosDoXML(xmlDoc) {
+            const recados = {};
+            xmlDoc.querySelectorAll('setlist > item').forEach(n => {
+                const recado = (n.getAttribute('recado') || '').trim();
+                const nome = n.textContent.trim();
+                if (recado && nome) recados[chaveMusica(nome)] = recado;
+            });
+            return recados;
+        }
+
+        function escaparAtributoXML(texto) {
+            return String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // ===== METRÔNOMO VISUAL =====
+        function salvarOpcoesMetronomo() {
+            const visual = document.getElementById('cfg-metronomo-visual');
+            const mudo = document.getElementById('cfg-metronomo-mudo');
+            metronomoMudo = mudo.checked;
+            if (metronomoMudo && !visual.checked) visual.checked = true; // sem som, precisa piscar
+            metronomoVisual = visual.checked;
+            localStorage.setItem('metronomoVisual', metronomoVisual ? '1' : '0');
+            localStorage.setItem('metronomoMudo', metronomoMudo ? '1' : '0');
+        }
+
+        function pulsarTela(acento) {
+            const el = document.getElementById('pulso-metronomo');
+            const botao = document.getElementById('metronome-toggle');
+            if (botao) {
+                botao.classList.add('pisca');
+                setTimeout(() => botao.classList.remove('pisca'), 100);
+            }
+            if (!el || !metronomoVisual) return;
+            el.classList.remove('batida', 'acento');
+            void el.offsetWidth;
+            el.classList.add('batida');
+            if (acento) el.classList.add('acento');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.remove('batida', 'acento'), 110);
+        }
         (function() {
             let x0 = null, y0 = 0;
             const el = document.getElementById('music-modal');
@@ -2748,7 +2983,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 }
             }
 
-            // Carregar setlist
+            // Carregar recados e setlist
+            try { recadosSetlist = JSON.parse(localStorage.getItem('setlistRecados') || '{}') || {}; } catch (e) { recadosSetlist = {}; }
             const setlistSalvo = localStorage.getItem('setlistRepertorio');
             if (setlistSalvo) {
                 try { setlist = JSON.parse(setlistSalvo); } catch (e) { setlist = []; }
@@ -2970,6 +3206,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 
         function mostrarConfiguracoes() {
             document.getElementById('config-modal').style.display = 'block';
+            document.getElementById('cfg-metronomo-visual').checked = metronomoVisual;
+            document.getElementById('cfg-metronomo-mudo').checked = metronomoMudo;
             const temaAtual = localStorage.getItem('temaRepertorio') || 'blue';
             document.querySelectorAll('.color-option').forEach(option => {
                 option.classList.remove('active');
@@ -3017,7 +3255,9 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             
             if (mudanca === 0) {
                 // Reset para tamanho base baseado no modo atual
-                if (modoVisualizacaoAtual === 'paisagem') {
+                if (modoPalco) {
+                    aplicarFontePalco();
+                } else if (modoVisualizacaoAtual === 'paisagem') {
                     elemento.style.fontSize = '22px'; // TAMANHO REDUZIDO PARA INICIAR MENOR
                     tamanhoFonteBase = 22;
                 } else {
@@ -3072,7 +3312,9 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 if (lyricsContent) {
                     const mensagemDelay = document.createElement('div');
                     mensagemDelay.style.cssText = 'position: fixed; top: 50px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: #00ff00; padding: 10px; border-radius: 5px; border: 1px solid #00ff00; z-index: 1000;';
-                    mensagemDelay.innerHTML = '⏳ Auto scroll iniciará em 10 segundos...';
+                    mensagemDelay.innerHTML = (scrollSpeed === 0 && vsTocandoComDuracao())
+                        ? '♪ Rolagem acompanhando o VS'
+                        : (scrollSpeed === 0 ? '♪ Rolagem no ritmo do BPM em 10 segundos...' : '⏳ Auto scroll iniciará em 10 segundos...');
                     mensagemDelay.id = 'delay-message';
                     document.querySelector('.modal-content').appendChild(mensagemDelay);
                     
@@ -3097,9 +3339,33 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         // NOVA FUNÇÃO PARA MUDAR VELOCIDADE COM BOTÕES +/-
+        // Velocidade 0 = ♪ no ritmo da música (VS ou BPM). 1 a 7 = manual.
         function changeScrollSpeed(change) {
-            const newSpeed = Math.max(1, Math.min(7, scrollSpeed + change));
+            velocidadeEscolhida = true;
+            const minimo = temRitmo() ? 0 : 1;
+            const newSpeed = Math.max(minimo, Math.min(7, scrollSpeed + change));
             setScrollSpeed(newSpeed);
+        }
+
+        function musicaAbertaAgora() { return indiceMusicaAberta >= 0 ? musicas[indiceMusicaAberta] : null; }
+
+        function vsTocandoComDuracao() {
+            return !!(vsAtivo && vsAudio && isFinite(vsAudio.duration) && vsAudio.duration > 0);
+        }
+
+        function temRitmo() {
+            const m = musicaAbertaAgora();
+            return vsTocandoComDuracao() || !!(m && parseInt(m.bpm) > 0);
+        }
+
+        // Duração estimada pela letra e pelo BPM: cerca de 20 tempos por linha da letra
+        // (medido nos VS da banda: de 12 a 27 tempos por linha, média perto de 21)
+        const TEMPOS_POR_LINHA = 20;
+        function duracaoEstimadaPorBPM(musica) {
+            const bpm = parseInt(musica && musica.bpm);
+            if (!(bpm > 0)) return 0;
+            const linhas = String(musica.letra || '').split('\n').filter(l => l.trim()).length;
+            return Math.max(30, linhas * TEMPOS_POR_LINHA * 60 / bpm);
         }
 
         function setScrollSpeed(velocidade) {
@@ -3118,7 +3384,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         function atualizarDisplayVelocidade() {
             const speedDisplay = document.getElementById('current-speed-display');
             if (speedDisplay) {
-                speedDisplay.textContent = scrollSpeed;
+                speedDisplay.textContent = scrollSpeed === 0 ? '♪' : scrollSpeed;
+                speedDisplay.title = scrollSpeed === 0 ? 'No ritmo da música (VS ou BPM)' : 'Velocidade manual';
             }
         }
 
@@ -3146,9 +3413,13 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             };
             
             pararAutoScroll(); // Garantir que não há intervalos duplicados
+
+            if (scrollSpeed === 0 && !temRitmo()) { scrollSpeed = 1; atualizarDisplayVelocidade(); }
+            if (scrollSpeed === 0) { iniciarRolagemNoRitmo(); return; }
             
             // AGUARDAR 10 SEGUNDOS ANTES DE INICIAR O SCROLL
-            setTimeout(() => {
+            scrollDelayTimeout = setTimeout(() => {
+                scrollDelayTimeout = null;
                 scrollInterval = setInterval(() => {
                     const currentScroll = modalBody.scrollTop;
                     const maxScroll = lyricsContent.scrollHeight - modalBody.clientHeight;
@@ -3175,10 +3446,63 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         function pararAutoScroll() {
+            if (scrollDelayTimeout) {
+                clearTimeout(scrollDelayTimeout);
+                scrollDelayTimeout = null;
+            }
             if (scrollInterval) {
                 clearInterval(scrollInterval);
                 scrollInterval = null;
             }
+        }
+
+        function encerrarAutoScrollNoFim() {
+            pararAutoScroll();
+            autoScrollAtivo = false;
+            const scrollToggle = document.getElementById('scroll-toggle');
+            if (scrollToggle) {
+                scrollToggle.classList.remove('active');
+                scrollToggle.innerHTML = '▶️ Scroll';
+            }
+            const speedControls = document.getElementById('speed-controls');
+            if (speedControls) speedControls.style.display = 'none';
+        }
+
+        // ♪ Rolagem no ritmo: com VS tocando, a letra chega ao fim junto com a faixa.
+        // Sem VS, usa a duração estimada pelo BPM (começa depois de 10 segundos, como antes).
+        function iniciarRolagemNoRitmo() {
+            const comVS = vsTocandoComDuracao();
+            const atraso = comVS ? 0 : 10000;
+            let posicao = null, ultimoValor = null, ultimoInstante = null;
+            const passo = () => {
+                const body = corpoDaLetra();
+                if (!body) return;
+                const max = Math.max(0, body.scrollHeight - body.clientHeight);
+                const agora = performance.now();
+                // Se alguém rolou na mão (ou com o pedal), continua dali
+                if (posicao === null || ultimoValor === null || Math.abs(body.scrollTop - ultimoValor) > 3) posicao = body.scrollTop;
+                const dt = ultimoInstante === null ? 0 : Math.min(0.25, (agora - ultimoInstante) / 1000);
+                ultimoInstante = agora;
+                if (posicao >= max - 1) { encerrarAutoScrollNoFim(); return; }
+                if (vsTocandoComDuracao()) {
+                    // Divide o que falta da letra pelo que falta da faixa
+                    const restante = Math.max(0.05, vsAudio.duration - vsAudio.currentTime);
+                    posicao += (max - posicao) * Math.min(1, dt / restante);
+                } else {
+                    const duracao = duracaoEstimadaPorBPM(musicaAbertaAgora());
+                    if (!duracao) { encerrarAutoScrollNoFim(); return; }
+                    posicao += (max / duracao) * dt;
+                }
+                posicao = Math.min(max, posicao);
+                body.scrollTop = posicao;
+                ultimoValor = body.scrollTop;
+            };
+            const comecar = () => {
+                scrollDelayTimeout = null;
+                scrollInterval = setInterval(passo, 50);
+            };
+            if (atraso) scrollDelayTimeout = setTimeout(comecar, atraso);
+            else comecar();
         }
 
         // FUNÇÕES DO METRÔNOMO
@@ -3291,7 +3615,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             // Padrão 4/4, com destaque na primeira batida
             metronomeInterval = criarAgendadorMetronomo(ctx, currentBPM, (n, quando) => {
                 const acento = n % 4 === 0;
-                tocarClique(ctx, acento ? 'acento' : 'normal', quando);
+                if (!metronomoMudo) tocarClique(ctx, acento ? 'acento' : 'normal', quando);
+                aoTempo(ctx, quando, () => { if (metronomeAtivo) pulsarTela(acento); });
             });
         }
 
@@ -3776,6 +4101,14 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             const vsHeaderBtn = document.getElementById('vs-header-btn');
             
             if (ativo) {
+                if (!velocidadeEscolhida && scrollSpeed !== 0) {
+                    scrollSpeed = 0;
+                    atualizarDisplayVelocidade();
+                    if (autoScrollAtivo) { pararAutoScroll(); iniciarAutoScroll(); }
+                } else if (scrollSpeed === 0 && autoScrollAtivo) {
+                    // Já estava no ritmo do BPM: passa a seguir o VS
+                    pararAutoScroll(); iniciarAutoScroll();
+                }
                 vsFloatBtn.classList.add('playing');
                 vsFloatBtn.classList.remove('countdown');
                 vsFloatBtn.innerHTML = '⏹️';
@@ -4027,6 +4360,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         function salvarMusicas() {
             localStorage.setItem('catalogoMusicas', JSON.stringify(musicas));
             localStorage.setItem('setlistRepertorio', JSON.stringify(setlist));
+            localStorage.setItem('setlistRecados', JSON.stringify(recadosSetlist));
             localStorage.setItem('indiceMusicaAtual', indiceMusicaAtual.toString());
             atualizarContadorRodape(); // Atualizar o rodapé ao salvar
         }
@@ -4193,6 +4527,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             document.getElementById('modal-title').textContent = musica.nome;
             document.getElementById('lyrics-content').innerHTML = formatarLetra(musica.letra);
             document.getElementById('music-modal').style.display = 'block';
+            pedalArmado = null;
             
             // Resetar VS ao abrir nova música
             if (vsAtivo || vsCountdownInterval) {
@@ -4218,6 +4553,13 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 footer.style.display = 'none';
                 indiceMusicaAtual = -1;
             }
+
+            // Recado antes desta música (quando ela está no setlist)
+            const recadoAtual = setlistIndex !== -1 ? recadoDaMusica(musica.nome) : '';
+            if (recadoAtual) {
+                document.getElementById('lyrics-content').insertAdjacentHTML('afterbegin',
+                    `<div class="recado-atual">💬 ${escaparHTML(recadoAtual)}</div>`);
+            }
             
             // Resetar controles de scroll
             autoScrollAtivo = false;
@@ -4230,8 +4572,9 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             const speedControls = document.getElementById('speed-controls');
             if (speedControls) speedControls.style.display = 'none';
             
-            // Resetar velocidade para a mais lenta
-            scrollSpeed = 1;
+            // Velocidade: ♪ no ritmo da música quando ela tem BPM; senão a mais lenta
+            velocidadeEscolhida = false;
+            scrollSpeed = parseInt(musica.bpm) > 0 ? 0 : 1;
             atualizarDisplayVelocidade();
             
             // Resetar metrônomo
@@ -4253,7 +4596,9 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     document.getElementById('lyrics-content').style.fontSize = '14px'; // ALTERADO: de 16px para 14px
                     tamanhoFonteBase = 14;
                 }
+                if (modoPalco) aplicarFontePalco();
             }, 100);
+            aplicarModoPalco(false);
             
             // Tela cheia automática ao abrir música
             if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
@@ -4315,6 +4660,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             fecharNotesBubble();
             
             musicaVSAberta = null;
+            pedalArmado = null;
+            esconderAvisoPedal();
             document.getElementById('music-modal').style.display = 'none';
         }
 
@@ -4563,7 +4910,12 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             const nomesSetlist = setlist.map(i => musicas[i]?.nome).filter(Boolean);
             if (nomesSetlist.length > 0) {
                 xml += `  <setlist>\n`;
-                nomesSetlist.forEach(nome => { xml += `    <item><![CDATA[${nome}]]></item>\n`; });
+                nomesSetlist.forEach(nome => {
+                    const recado = recadoDaMusica(nome);
+                    xml += recado
+                        ? `    <item recado="${escaparAtributoXML(recado)}"><![CDATA[${nome}]]></item>\n`
+                        : `    <item><![CDATA[${nome}]]></item>\n`;
+                });
                 xml += `  </setlist>\n`;
             }
             xml += `</repertorio>`;
@@ -4724,6 +5076,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 // Salvar dados para uso posterior
                 dadosImportacao = musicasImportadas;
                 setlistImportacao = extrairSetlistDoXML(xmlDoc);
+                recadosImportacao = extrairRecadosDoXML(xmlDoc);
                 
                 // Mostrar modal de opções de importação
                 mostrarOpcoesImportacao(musicasImportadas.length);
@@ -4871,7 +5224,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             }
 
             if (setlistImportacao.length > 0) {
-                aplicarSetlistPorNomes(setlistImportacao);
+                aplicarSetlistPorNomes(setlistImportacao, recadosImportacao || {});
                 mensagem += ` Setlist do arquivo carregado (${setlist.length} música(s)).`;
             }
             normalizarSetlist();
@@ -4938,9 +5291,10 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     throw new Error('Nenhuma música válida encontrada no repertório online');
                 }
                 const setlistOnline = extrairSetlistDoXML(xmlDoc);
+                const recadosOnline = extrairRecadosDoXML(xmlDoc);
                 
                 // Salvar hash do repertório online para comparação futura
-                const hashOnline = calcularHash(musicasOnline, setlistOnline);
+                const hashOnline = calcularHash(musicasOnline, setlistOnline, recadosOnline);
                 const hashSalvo = localStorage.getItem('repertorioHash');
                 
                 console.log('🔍 Hash do repertório online:', hashOnline);
@@ -4951,6 +5305,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     console.log('🆕 Atualização disponível!');
                     localStorage.setItem('repertorioOnline', JSON.stringify(musicasOnline));
                     localStorage.setItem('repertorioOnlineSetlist', JSON.stringify(setlistOnline));
+                    localStorage.setItem('repertorioOnlineRecados', JSON.stringify(recadosOnline));
                     mostrarAlertaAtualizacao();
                 } else {
                     console.log('✅ Repertório está atualizado');
@@ -4962,10 +5317,12 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             }
         }
 
-        function calcularHash(musicasArray, setlistNomes = []) {
+        function calcularHash(musicasArray, setlistNomes = [], recados = {}) {
             // Criar uma string única baseada nas músicas (e no setlist da banda, se houver) para comparação
             let dados = musicasArray.map(m => `${m.nome}${m.letra}${m.bpm || ''}${m.notas || ''}`).join('');
             if (setlistNomes.length > 0) dados += '|SETLIST|' + setlistNomes.join('|');
+            const chavesRecados = Object.keys(recados || {}).sort();
+            if (chavesRecados.length > 0) dados += '|RECADOS|' + chavesRecados.map(k => `${k}=${recados[k]}`).join('|');
             let hash = 0;
             for (let i = 0; i < dados.length; i++) {
                 const char = dados.charCodeAt(i);
@@ -5057,6 +5414,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 // Salvar dados online
                 localStorage.setItem('repertorioOnline', JSON.stringify(musicasOnline));
                 localStorage.setItem('repertorioOnlineSetlist', JSON.stringify(extrairSetlistDoXML(xmlDoc)));
+                localStorage.setItem('repertorioOnlineRecados', JSON.stringify(extrairRecadosDoXML(xmlDoc)));
                 
                 // Mostrar modal de opções
                 document.getElementById('update-count').textContent = musicasOnline.length;
@@ -5152,15 +5510,17 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 // Setlist da banda, se o repertório online tiver um
                 let setlistOnline = [];
                 try { setlistOnline = JSON.parse(localStorage.getItem('repertorioOnlineSetlist') || '[]'); } catch (e) {}
+                let recadosOnline = {};
+                try { recadosOnline = JSON.parse(localStorage.getItem('repertorioOnlineRecados') || '{}') || {}; } catch (e) {}
                 if (setlistOnline.length > 0) {
-                    const faltando = aplicarSetlistPorNomes(setlistOnline);
+                    const faltando = aplicarSetlistPorNomes(setlistOnline, recadosOnline);
                     mensagem += ` Setlist da banda carregado (${setlist.length} música(s)).`;
                     if (faltando.length) mensagem += ` Não encontradas: ${faltando.join(', ')}.`;
                 }
                 normalizarSetlist();
 
                 // Atualizar hash do repertório
-                const hashOnline = calcularHash(musicasOnline, setlistOnline);
+                const hashOnline = calcularHash(musicasOnline, setlistOnline, recadosOnline);
                 localStorage.setItem('repertorioHash', hashOnline);
                 
                 // Esconder alerta de atualização
@@ -5234,8 +5594,9 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     <div class="setlist-item ${posicao === indiceMusicaAtual ? 'active' : ''}" 
                          onclick="abrirMusicaSetlist(${index}, ${posicao})">
                         <div class="setlist-pos">${posicao + 1}</div>
-                        <div class="setlist-name">${musica.nome}</div>
+                        <div class="setlist-name">${musica.nome}${recadoDaMusica(musica.nome) ? `<div class="setlist-recado">💬 ${escaparHTML(recadoDaMusica(musica.nome))}</div>` : ''}</div>
                         ${musica.bpm ? `<div class="setlist-bpm">BPM: ${musica.bpm}</div>` : ''}
+                        <button class="action-btn setlist-recado-btn" onclick="event.stopPropagation(); editarRecado(${posicao})" title="Recado antes desta música">💬</button>
                         <button class="action-btn setlist-move" onclick="event.stopPropagation(); moverNoSetlist(${posicao}, -1)" title="Subir" ${posicao === 0 ? 'disabled' : ''}>▲</button>
                         <button class="action-btn setlist-move" onclick="event.stopPropagation(); moverNoSetlist(${posicao}, 1)" title="Descer" ${posicao === setlist.length - 1 ? 'disabled' : ''}>▼</button>
                         <button class="action-btn delete-btn" onclick="event.stopPropagation(); removerDoSetlist(${posicao})" title="Remover do setlist">×</button>
@@ -5266,7 +5627,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         // Monta o setlist a partir dos nomes (setlist da banda). Devolve os nomes não encontrados.
-        function aplicarSetlistPorNomes(nomes) {
+        function aplicarSetlistPorNomes(nomes, recados) {
+            if (recados && typeof recados === 'object') recadosSetlist = { ...recados };
             const mapa = new Map(musicas.map((m, i) => [m.nome.trim().toUpperCase(), i]));
             const faltando = [];
             setlist = [];
@@ -5292,12 +5654,13 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 const xmlDoc = new DOMParser().parseFromString(await response.text(), 'application/xml');
                 if (xmlDoc.getElementsByTagName('parsererror').length > 0) throw new Error('XML malformado ou inválido');
                 const nomes = extrairSetlistDoXML(xmlDoc);
+                const recados = extrairRecadosDoXML(xmlDoc);
                 if (nomes.length === 0) {
                     alert('ℹ️ O repertório online ainda não tem um setlist da banda.\n\nPara criar: monte o setlist, use "Exportar Backup" e suba o arquivo como repertorio.xml no GitHub.');
                     return;
                 }
                 if (setlist.length > 0 && !confirm(`Trocar o seu setlist atual pelo setlist da banda (${nomes.length} músicas)?`)) return;
-                const faltando = aplicarSetlistPorNomes(nomes);
+                const faltando = aplicarSetlistPorNomes(nomes, recados);
                 salvarMusicas();
                 exibirListaMusicas();
                 exibirSetlist();
@@ -5319,6 +5682,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             const index = setlist[posicao];
             if (musicas[index]) {
                 musicas[index].noSetlist = false;
+                delete recadosSetlist[chaveMusica(musicas[index].nome)];
             }
             setlist.splice(posicao, 1);
             
@@ -5380,6 +5744,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 });
                 
                 setlist = [];
+                recadosSetlist = {};
                 indiceMusicaAtual = -1;
                 salvarMusicas();
                 exibirListaMusicas();
@@ -5407,7 +5772,10 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 👁️ VISUALIZAR MÚSICA:
 • A- A A+ = Controles de tamanho da fonte (agora funcionam em ambos os modos)
 • ▶️ Scroll = Auto scroll automático (inicia após 10 segundos)
-• - 1 + = Controles simples de velocidade (1-7, inicia na mais lenta)
+• - ♪ + = Velocidade do scroll. ♪ segue o ritmo da música: com o VS tocando,
+  a letra chega ao fim junto com a faixa; sem VS, usa uma estimativa pelo BPM.
+  Use - e + para trocar para as velocidades manuais (1-7)
+• 🎤 Palco = Letra grande, cifras em destaque e a próxima música no canto
 • ♫ Metrônomo = Inicia/para metrônomo no BPM da música (requer BPM definido)
 • ⏮️ ⏭️ = Navegação no setlist durante apresentação (botões compactos)
 • 🔄 Visualização = Alternar entre modo Retrato e Paisagem (colunas)
@@ -5434,7 +5802,15 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Clique no botão ♫ para iniciar/parar
 • Usa o BPM definido na música
 • Som com batida forte na primeira de cada 4 tempos
+• A borda da tela pisca no tempo (mais forte no tempo 1)
+• Em "Cores e ajustes" dá para desligar o pisca ou deixar só o pisca, sem som
 • Funciona apenas se a música tiver BPM definido
+
+🦶 PEDAL BLUETOOTH (ou teclado):
+• Page Down ou ↓ = rola a letra. No fim da letra, mais um toque vai para a próxima música
+• Page Up ou ↑ = rola para cima. No início, mais um toque volta para a anterior
+• → e ← = trocam de música direto
+• Espaço = liga e desliga o scroll automático
 
 🎧 VIRTUAL SOUND (VS):
 • Botão flutuante VS na parte inferior
@@ -5461,6 +5837,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • A estrela ficará ⭐ quando a música estiver no setlist
 • Use os botões ⏮️ e ⏭️ para navegar durante o show
 • Use ▲ e ▼ para mudar a ordem das músicas
+• Use 💬 para deixar um recado antes da música (ex.: "troca para violão").
+  O recado aparece no setlist, no topo da letra e no canto do modo palco
 • Use "Limpar Setlist" para remover todas as músicas
 • O setlist vai junto no "Exportar Backup". Suba esse arquivo como repertorio.xml
   e a banda toda abre o mesmo show em "Carregar Setlist da Banda" (ou no Update)
@@ -5498,8 +5876,9 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Dados salvos no navegador
 
 ⏰ AUTO SCROLL:
-• Inicia automaticamente após 10 segundos
-• 7 velocidades diferentes (inicia na mais lenta)
+• Com BPM, começa no modo ♪ (ritmo da música). Com o VS tocando, acompanha a faixa
+• Sem ritmo, inicia após 10 segundos
+• 7 velocidades manuais
 • Controles simples com - e +
 • Mais opções de velocidade lenta para melhor controle
 
