@@ -2,7 +2,20 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.4.0 - 16/12/2026
+## v2.5.0 - 16/12/2026
+
+### Novo
+- **Editor fácil de letra** ao adicionar ou editar música: não precisa mais digitar `[R]` nem `[|G|]`.
+  - Toque numa palavra para colocar o acorde antes dela. Escolha a nota, sustenido ou bemol e o tipo (m, 7, m7, maj7, 5, sus4, sus2, dim, add9), ou digite só o acorde.
+  - Os acordes que a música já usa aparecem primeiro, é só tocar.
+  - Toque num acorde laranja para trocar ou remover.
+  - Botão **R** liga e desliga o refrão da linha, com a cor amarela na hora. No menu ⋯ dá para marcar a estrofe toda.
+  - Menu ⋯ da linha: editar o texto (os acordes ficam nas mesmas palavras), acorde no fim da linha, linha nova, espaço entre estrofes, apagar.
+  - **↶ Desfazer** volta o último passo.
+  - A aba **⌨️ Texto** continua mostrando a letra com as tags, como antes. O app lembra qual aba você usou por último.
+- A letra continua salva no mesmo formato do `repertorio.xml`; linhas que você não mexeu ficam exatamente iguais.
+
+## v2.4.0 - 16/12/2026 (commit 353b1c3)
 - Pedal Bluetooth: Page Down/↓ rola a letra e, no fim, mais um toque vai para a próxima música. Page Up/↑ faz o mesmo para trás. → e ← continuam trocando de música direto.
 - Modo palco (🎤 Palco): letra grande, cifras em destaque e a próxima música no canto, com o recado dela.
 - Metrônomo visual: a borda da tela pisca no tempo, mais forte no tempo 1. Em "Cores e ajustes" dá para deixar só o pisca, sem som.
