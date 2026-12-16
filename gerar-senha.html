@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Gerar senha - BlueVox</title>
+<style>
+  body { background: #07090b; color: #e8ecf1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 24px; max-width: 560px; margin: 0 auto; line-height: 1.5; }
+  h1 { font-size: 1.3rem; }
+  input, button, textarea { width: 100%; padding: 12px; font-size: 1rem; border-radius: 10px; margin: 8px 0; box-sizing: border-box; }
+  input, textarea { background: #14211c; color: #e8ecf1; border: 1px solid #34d399; }
+  button { background: #34d399; color: #07090b; border: 0; font-weight: bold; }
+  textarea { height: 90px; font-family: monospace; }
+  .aviso { color: #8b95a7; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<h1>🔒 Gerar o código da senha da página</h1>
+<p class="aviso">A senha fica só neste aparelho: nada é enviado para a internet.</p>
+<input id="senha" type="text" placeholder="Digite a senha nova" autocomplete="off">
+<button onclick="gerar()">Gerar código</button>
+<textarea id="saida" readonly placeholder="O código aparece aqui"></textarea>
+<button onclick="copiar()">Copiar código</button>
+<ol class="aviso">
+  <li>No GitHub, abra o arquivo <b>senha.js</b> e toque no lápis (Edit).</li>
+  <li>Cole o código entre as aspas: <code>window.BLUEVOX_SENHA_HASH = 'código';</code></li>
+  <li>Toque em <b>Commit changes</b>. Em alguns minutos a página passa a pedir a senha.</li>
+</ol>
+<script>
+async function gerar() {
+  const s = document.getElementById('senha').value;
+  if (!s) { alert('Digite uma senha.'); return; }
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('bluevox:' + s));
+  document.getElementById('saida').value = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function copiar() {
+  const t = document.getElementById('saida');
+  if (!t.value) return;
+  try { await navigator.clipboard.writeText(t.value); alert('Código copiado.'); }
+  catch (e) { t.select(); document.execCommand('copy'); alert('Código copiado.'); }
+}
+</script>
+</body>
+</html>

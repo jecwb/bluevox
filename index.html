@@ -8,7 +8,38 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="robots" content="noindex, nofollow">
     <title>Repertório BlueVox</title>
+    <!-- Senha simples da página (o valor fica em senha.js) -->
+    <script src="senha.js"></script>
+    <script>
+        (function () {
+            const h = (window.BLUEVOX_SENHA_HASH || '').trim().toLowerCase();
+            let liberado = !h || !(window.crypto && crypto.subtle);
+            try { liberado = liberado || localStorage.getItem('bluevoxAcesso') === h; } catch (e) {}
+            if (!liberado) document.documentElement.classList.add('trancado');
+        })();
+    </script>
+    <style>
+        html.trancado body > *:not(#tela-senha) { display: none !important; }
+        #tela-senha { display: none; }
+        html.trancado #tela-senha {
+            display: flex; position: fixed; inset: 0; z-index: 99999; background: #07090b;
+            align-items: center; justify-content: center; padding: 24px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        #tela-senha form { width: 100%; max-width: 320px; text-align: center; color: #e8ecf1; }
+        #tela-senha h1 { font-size: 1.4rem; margin-bottom: 18px; letter-spacing: 2px; }
+        #tela-senha input {
+            width: 100%; padding: 14px; font-size: 1.1rem; border-radius: 10px; border: 1px solid #34d399;
+            background: #14211c; color: #e8ecf1; margin-bottom: 12px; text-align: center;
+        }
+        #tela-senha button {
+            width: 100%; padding: 14px; font-size: 1.05rem; border-radius: 10px; border: 0;
+            background: #34d399; color: #07090b; font-weight: bold;
+        }
+        #tela-senha .erro { color: #ff6b6b; min-height: 1.4em; margin-top: 10px; }
+    </style>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="icon-192.png">
     <style>
@@ -1072,6 +1103,16 @@
             color: var(--cor-texto);
         }
         
+        .setlist-move {
+            margin-right: 6px;
+            min-width: 34px;
+        }
+
+        .setlist-move:disabled {
+            opacity: 0.25;
+            cursor: default;
+        }
+
         .setlist-bpm {
             color: var(--cor-destaque);
             font-size: 0.8rem;
@@ -1868,6 +1909,37 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
     </style>
 </head>
 <body>
+    <div id="tela-senha">
+        <form id="form-senha" autocomplete="off">
+            <h1>🎵 BLUEVOX</h1>
+            <input id="campo-senha" type="password" placeholder="Senha da banda" autocomplete="current-password">
+            <button type="submit">Entrar</button>
+            <div class="erro" id="erro-senha"></div>
+        </form>
+    </div>
+    <script>
+        (function () {
+            if (!document.documentElement.classList.contains('trancado')) return;
+            const h = window.BLUEVOX_SENHA_HASH.trim().toLowerCase();
+            const form = document.getElementById('form-senha');
+            const campo = document.getElementById('campo-senha');
+            setTimeout(() => campo.focus(), 100);
+            form.addEventListener('submit', async e => {
+                e.preventDefault();
+                const dados = new TextEncoder().encode('bluevox:' + campo.value);
+                const buf = await crypto.subtle.digest('SHA-256', dados);
+                const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                if (hex === h) {
+                    try { localStorage.setItem('bluevoxAcesso', h); } catch (e) {}
+                    document.documentElement.classList.remove('trancado');
+                } else {
+                    document.getElementById('erro-senha').textContent = 'Senha errada. Tente de novo.';
+                    campo.value = '';
+                    campo.focus();
+                }
+            });
+        })();
+    </script>
     <div class="container">
         <!-- REMOVIDO: Header completo com título BLUEVOX -->
         
@@ -1954,6 +2026,7 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
                 <button class="btn" onclick="musicaAnterior()">⏮️ Anterior</button>
                 <button class="btn btn-add" onclick="proximaMusica()">⏭️ Próxima Música</button>
                 <button class="btn btn-secondary" onclick="limparSetlist()">🗑️ Limpar Setlist</button>
+                <button class="btn" onclick="prepararShowOffline()">📥 Preparar para o show</button>
             </div>
         </div>
         
@@ -1999,6 +2072,9 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
                         <button class="btn" onclick="abrirMetronomeModal()">
                             ♫ Metrônomo Independente
                         </button>
+                        <button class="btn" onclick="prepararShowOffline()">
+                            📥 Preparar para o Show (baixar VS)
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2028,6 +2104,10 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
                         
                         <button class="btn" onclick="mostrarOpcoesUpdate()">
                             🔄 Update do Repertório
+                        </button>
+
+                        <button class="btn" onclick="carregarSetlistDaBanda()">
+                            🎵 Carregar Setlist da Banda
                         </button>
                     </div>
                 </div>
@@ -2543,6 +2623,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         let dadosImportacao = null;
         let opcaoImportSelecionada = null;
         let importacaoURLEmAndamento = false;
+        let setlistImportacao = [];
 
         // Variáveis para o setlist
         let setlist = [];
@@ -2670,7 +2751,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             // Carregar setlist
             const setlistSalvo = localStorage.getItem('setlistRepertorio');
             if (setlistSalvo) {
-                setlist = JSON.parse(setlistSalvo);
+                try { setlist = JSON.parse(setlistSalvo); } catch (e) { setlist = []; }
+                normalizarSetlist();
                 exibirSetlist();
             }
 
@@ -3119,50 +3201,64 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             }
         }
 
+        // Clique agendado no relógio de áudio (não oscila quando o celular está ocupado)
+        function tocarClique(ctx, frequencia, volume, quando) {
+            const oscillator = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            oscillator.frequency.value = frequencia;
+            oscillator.type = 'square';
+            gainNode.gain.setValueAtTime(volume, quando);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, quando + 0.1);
+            oscillator.start(quando);
+            oscillator.stop(quando + 0.1);
+        }
+
+        // Agenda batidas com antecedência. onBatida(n, quando) recebe a batida n (0, 1, 2…).
+        // Devolve uma função que para o metrônomo.
+        function criarAgendadorMetronomo(ctx, bpm, onBatida) {
+            const intervalo = 60 / bpm;
+            let proxima = ctx.currentTime + 0.06;
+            let n = 0;
+            const tick = () => {
+                while (proxima < ctx.currentTime + 0.12) {
+                    onBatida(n, proxima);
+                    proxima += intervalo;
+                    n++;
+                }
+            };
+            tick();
+            const id = setInterval(tick, 25);
+            return () => clearInterval(id);
+        }
+
+        function aoTempo(ctx, quando, fn) {
+            setTimeout(fn, Math.max(0, (quando - ctx.currentTime) * 1000));
+        }
+
         function iniciarMetronome() {
             if (metronomeAtivo) return;
             
             metronomeAtivo = true;
-            const intervalo = 60000 / currentBPM; // ms por batida
             
             // Criar contexto de áudio se não existir
             if (!metronomeAudioContext) {
                 metronomeAudioContext = new (window.AudioContext || window.webkitAudioContext)();
             }
+            const ctx = metronomeAudioContext;
+            if (ctx.state === 'suspended') ctx.resume();
             
-            let contador = 0;
-            
-            metronomeInterval = setInterval(() => {
-                playMetronomeSound(contador === 0); // Destaque na primeira batida
-                contador = (contador + 1) % 4; // Padrão 4/4
-            }, intervalo);
-        }
-
-        function playMetronomeSound(accent) {
-            if (!metronomeAudioContext) return;
-            
-            const oscillator = metronomeAudioContext.createOscillator();
-            const gainNode = metronomeAudioContext.createGain();
-            
-            oscillator.connect(gainNode);
-            gainNode.connect(metronomeAudioContext.destination);
-            
-            // Configurar o som
-            oscillator.frequency.value = accent ? 800 : 400; // Hz - mais agudo na primeira batida
-            oscillator.type = 'square';
-            
-            // Configurar o volume
-            gainNode.gain.value = accent ? 0.3 : 0.2;
-            gainNode.gain.exponentialRampToValueAtTime(0.001, metronomeAudioContext.currentTime + 0.1);
-            
-            // Tocar o som
-            oscillator.start();
-            oscillator.stop(metronomeAudioContext.currentTime + 0.1);
+            // Padrão 4/4, com destaque na primeira batida
+            metronomeInterval = criarAgendadorMetronomo(ctx, currentBPM, (n, quando) => {
+                const acento = n % 4 === 0;
+                tocarClique(ctx, acento ? 800 : 400, acento ? 0.3 : 0.2, quando);
+            });
         }
 
         function pararMetronome() {
             if (metronomeInterval) {
-                clearInterval(metronomeInterval);
+                metronomeInterval();
                 metronomeInterval = null;
             }
             metronomeAtivo = false;
@@ -3218,20 +3314,39 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             document.getElementById('metronome-play-btn').textContent = '⏹️ Parar';
             document.getElementById('metronome-status').textContent = 'Iniciando...';
             
-            // Verificar se há pré-contagem
-            if (metronomePrecount) {
-                iniciarPrecontagem();
-            } else {
-                iniciarBatidaMetronomo();
+            if (!metronomeAudioContextIndependente) {
+                metronomeAudioContextIndependente = new (window.AudioContext || window.webkitAudioContext)();
             }
+            const ctx = metronomeAudioContextIndependente;
+            if (ctx.state === 'suspended') ctx.resume();
+            const precontagem = metronomePrecount ? 4 : 0;
+            const status = document.getElementById('metronome-status');
+            const beat = document.getElementById('metronome-beat');
+
+            metronomeIntervalIndependente = criarAgendadorMetronomo(ctx, metronomeBPM, (n, quando) => {
+                if (n < precontagem) {
+                    // Pré-contagem: 4 cliques mais agudos
+                    tocarClique(ctx, 600, 0.3, quando);
+                    aoTempo(ctx, quando, () => { if (metronomeRunning) status.textContent = `Pré-contagem: ${precontagem - n}`; });
+                    return;
+                }
+                const acento = (n - precontagem) % 4 === 0;
+                tocarClique(ctx, acento ? 800 : 400, 0.3, quando);
+                aoTempo(ctx, quando, () => {
+                    if (!metronomeRunning) return;
+                    status.textContent = 'Tocando...';
+                    beat.classList.add('active');
+                    setTimeout(() => beat.classList.remove('active'), 100);
+                });
+            });
         }
 
         function pararMetronomeIndependente() {
             metronomeRunning = false;
             
-            // Parar intervalos
+            // Parar o agendador
             if (metronomeIntervalIndependente) {
-                clearInterval(metronomeIntervalIndependente);
+                metronomeIntervalIndependente();
                 metronomeIntervalIndependente = null;
             }
             if (metronomePrecountInterval) {
@@ -3243,73 +3358,6 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             document.getElementById('metronome-play-btn').textContent = '▶️ Iniciar';
             document.getElementById('metronome-status').textContent = 'Parado';
             document.getElementById('metronome-beat').classList.remove('active');
-        }
-
-        function iniciarPrecontagem() {
-            let count = 4;
-            document.getElementById('metronome-status').textContent = `Pré-contagem: ${count}`;
-            
-            // Tocar a pré-contagem
-            tocarSomMetronomoIndependente(600); // Som mais agudo para pré-contagem
-            
-            metronomePrecountInterval = setInterval(() => {
-                count--;
-                if (count <= 0) {
-                    clearInterval(metronomePrecountInterval);
-                    metronomePrecountInterval = null;
-                    iniciarBatidaMetronomo();
-                    return;
-                }
-                document.getElementById('metronome-status').textContent = `Pré-contagem: ${count}`;
-                tocarSomMetronomoIndependente(600);
-            }, 60000 / metronomeBPM);
-        }
-
-        function iniciarBatidaMetronomo() {
-            let beatCount = 0;
-            document.getElementById('metronome-status').textContent = 'Tocando...';
-            
-            // Tocar a primeira batida imediatamente
-            tocarSomMetronomoIndependente(beatCount === 0 ? 800 : 400);
-            document.getElementById('metronome-beat').classList.add('active');
-            setTimeout(() => {
-                document.getElementById('metronome-beat').classList.remove('active');
-            }, 100);
-            
-            metronomeIntervalIndependente = setInterval(() => {
-                beatCount = (beatCount + 1) % 4;
-                
-                // Tocar o som
-                tocarSomMetronomoIndependente(beatCount === 0 ? 800 : 400);
-                
-                // Atualizar visual
-                document.getElementById('metronome-beat').classList.add('active');
-                setTimeout(() => {
-                    document.getElementById('metronome-beat').classList.remove('active');
-                }, 100);
-                
-            }, 60000 / metronomeBPM);
-        }
-
-        function tocarSomMetronomoIndependente(frequencia) {
-            if (!metronomeAudioContextIndependente) {
-                metronomeAudioContextIndependente = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            
-            const oscillator = metronomeAudioContextIndependente.createOscillator();
-            const gainNode = metronomeAudioContextIndependente.createGain();
-            
-            oscillator.connect(gainNode);
-            gainNode.connect(metronomeAudioContextIndependente.destination);
-            
-            oscillator.frequency.value = frequencia;
-            oscillator.type = 'square';
-            
-            gainNode.gain.value = 0.3;
-            gainNode.gain.exponentialRampToValueAtTime(0.001, metronomeAudioContextIndependente.currentTime + 0.1);
-            
-            oscillator.start();
-            oscillator.stop(metronomeAudioContextIndependente.currentTime + 0.1);
         }
 
         function atualizarDisplayMetronome() {
@@ -3448,6 +3496,56 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             return nomeFormatado;
         }
 
+        // Baixa todos os VS (e a página) para tocar sem internet
+        const CACHE_VS = 'bluevox-vs';
+        let preparandoShow = false;
+        async function prepararShowOffline() {
+            if (preparandoShow) return;
+            if (!('caches' in window)) {
+                alert('❌ Este navegador não permite guardar os VS para uso offline.');
+                return;
+            }
+            preparandoShow = true;
+            const toast = document.createElement('div');
+            toast.className = 'vs-toast';
+            document.body.appendChild(toast);
+            const nomes = [...new Set(musicas.map(m => formatarNomeArquivoVS(m.nome)).filter(Boolean))];
+            let prontos = 0, semVS = 0, falhas = [];
+            try {
+                if (navigator.storage?.persist) { try { await navigator.storage.persist(); } catch (e) {} }
+                const cache = await caches.open(CACHE_VS);
+                for (let n = 0; n < nomes.length; n++) {
+                    toast.innerHTML = `📥 Baixando VS ${n + 1} de ${nomes.length}…`;
+                    const url = new URL(`vs/${nomes[n]}.mp3`, location.href).href;
+                    try {
+                        const res = await fetch(url, { cache: 'reload' });
+                        if (res.status === 404) { semVS++; continue; }
+                        if (!res.ok) throw new Error(res.status);
+                        await cache.put(url, res);
+                        prontos++;
+                    } catch (e) {
+                        // Sem internet: conta como pronto se já estava guardado
+                        if (await cache.match(url)) prontos++; else falhas.push(nomes[n]);
+                    }
+                }
+                // Página e repertório também ficam guardados
+                try {
+                    const shell = await caches.open('bluevox-shell');
+                    await shell.addAll(['./', 'index.html', 'senha.js', 'manifest.json', 'repertorio.xml']);
+                } catch (e) {}
+                localStorage.setItem('vsPreparadoEm', new Date().toISOString());
+                toast.remove();
+                alert(`✅ Pronto para o show!\n\n🎧 ${prontos} VS guardado(s) para tocar sem internet.` +
+                    (semVS ? `\nℹ️ ${semVS} música(s) não têm VS.` : '') +
+                    (falhas.length ? `\n\n⚠️ Não consegui baixar: ${falhas.join(', ')}. Tente de novo com internet.` : ''));
+            } catch (e) {
+                toast.remove();
+                alert(`❌ Erro ao preparar o show offline:\n${e.message}`);
+            } finally {
+                preparandoShow = false;
+            }
+        }
+
         function toggleVS() {
             if (!musicaVSAberta) return;
             
@@ -3577,7 +3675,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     vsAguardandoArquivo = false;
                     mostrarVSNaoDisponivel();
                 }
-            }, 3000);
+            }, 10000);
             
             // Verificar se o arquivo existe
             vsAudio.addEventListener('canplaythrough', function() {
@@ -3789,6 +3887,18 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
         const norm = t => (t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
+        // Ordena por nome sem trocar as músicas do setlist (o setlist guarda posições)
+        function ordenarMusicas() {
+            const antes = musicas.slice();
+            const refsSetlist = setlist.map(i => musicas[i]);
+            const aberta = musicas[indiceMusicaAberta];
+            musicas.sort((a, b) => a.nome.localeCompare(b.nome));
+            if (musicas.every((m, i) => m === antes[i])) return;
+            setlist = refsSetlist.map(m => musicas.indexOf(m)).filter(i => i >= 0);
+            if (aberta) indiceMusicaAberta = musicas.indexOf(aberta);
+            salvarMusicas();
+        }
+
         function exibirListaMusicas() {
             const lista = document.getElementById('music-list');
             
@@ -3800,7 +3910,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 return;
             }
             
-            musicas.sort((a, b) => a.nome.localeCompare(b.nome));
+            ordenarMusicas();
             
             const q = norm(document.getElementById('busca')?.value.trim());
             const visiveis = musicas.map((musica, index) => ({musica, index}))
@@ -4016,7 +4126,11 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     }
                 }
                 
-                musicas.splice(index, 1);
+                const indiceExcluido = parseInt(index);
+                musicas.splice(indiceExcluido, 1);
+                // As músicas depois da excluída andam uma posição: corrigir o setlist
+                setlist = setlist.map(i => i > indiceExcluido ? i - 1 : i);
+                normalizarSetlist();
                 salvarMusicas();
                 exibirListaMusicas();
                 exibirSetlist();
@@ -4374,6 +4488,14 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             });
             
             xml += `  </musicas>\n`;
+
+            // Setlist do show, pelo nome das músicas (a banda toda abre o mesmo)
+            const nomesSetlist = setlist.map(i => musicas[i]?.nome).filter(Boolean);
+            if (nomesSetlist.length > 0) {
+                xml += `  <setlist>\n`;
+                nomesSetlist.forEach(nome => { xml += `    <item><![CDATA[${nome}]]></item>\n`; });
+                xml += `  </setlist>\n`;
+            }
             xml += `</repertorio>`;
             
             // Criar e baixar arquivo
@@ -4531,6 +4653,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 
                 // Salvar dados para uso posterior
                 dadosImportacao = musicasImportadas;
+                setlistImportacao = extrairSetlistDoXML(xmlDoc);
                 
                 // Mostrar modal de opções de importação
                 mostrarOpcoesImportacao(musicasImportadas.length);
@@ -4584,6 +4707,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             document.getElementById('import-modal').style.display = 'none';
             dadosImportacao = null;
             opcaoImportSelecionada = null;
+            setlistImportacao = [];
             
             // Limpar inputs
             document.getElementById('file-input').value = '';
@@ -4676,6 +4800,11 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     break;
             }
 
+            if (setlistImportacao.length > 0) {
+                aplicarSetlistPorNomes(setlistImportacao);
+                mensagem += ` Setlist do arquivo carregado (${setlist.length} música(s)).`;
+            }
+            normalizarSetlist();
             salvarMusicas();
             exibirListaMusicas();
             exibirSetlist();
@@ -4738,9 +4867,10 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 if (musicasOnline.length === 0) {
                     throw new Error('Nenhuma música válida encontrada no repertório online');
                 }
+                const setlistOnline = extrairSetlistDoXML(xmlDoc);
                 
                 // Salvar hash do repertório online para comparação futura
-                const hashOnline = calcularHash(musicasOnline);
+                const hashOnline = calcularHash(musicasOnline, setlistOnline);
                 const hashSalvo = localStorage.getItem('repertorioHash');
                 
                 console.log('🔍 Hash do repertório online:', hashOnline);
@@ -4750,6 +4880,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 if (!hashSalvo || hashSalvo !== hashOnline) {
                     console.log('🆕 Atualização disponível!');
                     localStorage.setItem('repertorioOnline', JSON.stringify(musicasOnline));
+                    localStorage.setItem('repertorioOnlineSetlist', JSON.stringify(setlistOnline));
                     mostrarAlertaAtualizacao();
                 } else {
                     console.log('✅ Repertório está atualizado');
@@ -4761,9 +4892,10 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             }
         }
 
-        function calcularHash(musicasArray) {
-            // Criar uma string única baseada nas músicas para comparação
-            const dados = musicasArray.map(m => `${m.nome}${m.letra}${m.bpm || ''}${m.notas || ''}`).join('');
+        function calcularHash(musicasArray, setlistNomes = []) {
+            // Criar uma string única baseada nas músicas (e no setlist da banda, se houver) para comparação
+            let dados = musicasArray.map(m => `${m.nome}${m.letra}${m.bpm || ''}${m.notas || ''}`).join('');
+            if (setlistNomes.length > 0) dados += '|SETLIST|' + setlistNomes.join('|');
             let hash = 0;
             for (let i = 0; i < dados.length; i++) {
                 const char = dados.charCodeAt(i);
@@ -4854,6 +4986,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 
                 // Salvar dados online
                 localStorage.setItem('repertorioOnline', JSON.stringify(musicasOnline));
+                localStorage.setItem('repertorioOnlineSetlist', JSON.stringify(extrairSetlistDoXML(xmlDoc)));
                 
                 // Mostrar modal de opções
                 document.getElementById('update-count').textContent = musicasOnline.length;
@@ -4946,8 +5079,18 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                         break;
                 }
 
+                // Setlist da banda, se o repertório online tiver um
+                let setlistOnline = [];
+                try { setlistOnline = JSON.parse(localStorage.getItem('repertorioOnlineSetlist') || '[]'); } catch (e) {}
+                if (setlistOnline.length > 0) {
+                    const faltando = aplicarSetlistPorNomes(setlistOnline);
+                    mensagem += ` Setlist da banda carregado (${setlist.length} música(s)).`;
+                    if (faltando.length) mensagem += ` Não encontradas: ${faltando.join(', ')}.`;
+                }
+                normalizarSetlist();
+
                 // Atualizar hash do repertório
-                const hashOnline = calcularHash(musicasOnline);
+                const hashOnline = calcularHash(musicasOnline, setlistOnline);
                 localStorage.setItem('repertorioHash', hashOnline);
                 
                 // Esconder alerta de atualização
@@ -5023,10 +5166,77 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                         <div class="setlist-pos">${posicao + 1}</div>
                         <div class="setlist-name">${musica.nome}</div>
                         ${musica.bpm ? `<div class="setlist-bpm">BPM: ${musica.bpm}</div>` : ''}
+                        <button class="action-btn setlist-move" onclick="event.stopPropagation(); moverNoSetlist(${posicao}, -1)" title="Subir" ${posicao === 0 ? 'disabled' : ''}>▲</button>
+                        <button class="action-btn setlist-move" onclick="event.stopPropagation(); moverNoSetlist(${posicao}, 1)" title="Descer" ${posicao === setlist.length - 1 ? 'disabled' : ''}>▼</button>
                         <button class="action-btn delete-btn" onclick="event.stopPropagation(); removerDoSetlist(${posicao})" title="Remover do setlist">×</button>
                     </div>
                 `;
             }).join('');
+        }
+
+        // Remove posições inválidas/repetidas e acerta a estrela de cada música
+        function normalizarSetlist() {
+            const vistos = new Set();
+            setlist = (Array.isArray(setlist) ? setlist : [])
+                .map(i => parseInt(i))
+                .filter(i => Number.isInteger(i) && i >= 0 && i < musicas.length && !vistos.has(i) && vistos.add(i));
+            musicas.forEach((m, i) => { m.noSetlist = vistos.has(i); });
+            if (indiceMusicaAtual >= setlist.length) indiceMusicaAtual = setlist.length - 1;
+        }
+
+        // Muda a ordem: direcao -1 sobe, +1 desce
+        function moverNoSetlist(posicao, direcao) {
+            const destino = posicao + direcao;
+            if (destino < 0 || destino >= setlist.length) return;
+            [setlist[posicao], setlist[destino]] = [setlist[destino], setlist[posicao]];
+            if (indiceMusicaAtual === posicao) indiceMusicaAtual = destino;
+            else if (indiceMusicaAtual === destino) indiceMusicaAtual = posicao;
+            salvarMusicas();
+            exibirSetlist();
+        }
+
+        // Monta o setlist a partir dos nomes (setlist da banda). Devolve os nomes não encontrados.
+        function aplicarSetlistPorNomes(nomes) {
+            const mapa = new Map(musicas.map((m, i) => [m.nome.trim().toUpperCase(), i]));
+            const faltando = [];
+            setlist = [];
+            nomes.forEach(nome => {
+                const i = mapa.get(String(nome).trim().toUpperCase());
+                if (i === undefined) faltando.push(nome); else setlist.push(i);
+            });
+            indiceMusicaAtual = -1;
+            normalizarSetlist();
+            return faltando;
+        }
+
+        function extrairSetlistDoXML(xmlDoc) {
+            return Array.from(xmlDoc.querySelectorAll('setlist > item'))
+                .map(n => n.textContent.trim())
+                .filter(Boolean);
+        }
+
+        async function carregarSetlistDaBanda() {
+            try {
+                const response = await fetch(REPERTORIO_URL, { cache: 'no-store' });
+                if (!response.ok) throw new Error(`Erro HTTP: ${response.status}`);
+                const xmlDoc = new DOMParser().parseFromString(await response.text(), 'application/xml');
+                if (xmlDoc.getElementsByTagName('parsererror').length > 0) throw new Error('XML malformado ou inválido');
+                const nomes = extrairSetlistDoXML(xmlDoc);
+                if (nomes.length === 0) {
+                    alert('ℹ️ O repertório online ainda não tem um setlist da banda.\n\nPara criar: monte o setlist, use "Exportar Backup" e suba o arquivo como repertorio.xml no GitHub.');
+                    return;
+                }
+                if (setlist.length > 0 && !confirm(`Trocar o seu setlist atual pelo setlist da banda (${nomes.length} músicas)?`)) return;
+                const faltando = aplicarSetlistPorNomes(nomes);
+                salvarMusicas();
+                exibirListaMusicas();
+                exibirSetlist();
+                alert(`✅ Setlist da banda carregado: ${setlist.length} música(s).` +
+                    (faltando.length ? `\n\n⚠️ Não encontrei no seu repertório:\n• ${faltando.join('\n• ')}\n\nUse "Update do Repertório" e tente de novo.` : ''));
+            } catch (error) {
+                console.error('Erro ao carregar setlist da banda:', error);
+                alert(`❌ Não consegui carregar o setlist da banda.\n${error.message}`);
+            }
         }
 
         function abrirMusicaSetlist(index, posicao) {
@@ -5180,7 +5390,14 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Clique na estrela ☆ para adicionar música ao setlist
 • A estrela ficará ⭐ quando a música estiver no setlist
 • Use os botões ⏮️ e ⏭️ para navegar durante o show
+• Use ▲ e ▼ para mudar a ordem das músicas
 • Use "Limpar Setlist" para remover todas as músicas
+• O setlist vai junto no "Exportar Backup". Suba esse arquivo como repertorio.xml
+  e a banda toda abre o mesmo show em "Carregar Setlist da Banda" (ou no Update)
+
+📥 PREPARAR PARA O SHOW:
+• Com internet, toque em "Preparar para o show"
+• Baixa todos os VS de uma vez para tocar sem internet
 
 💾 BACKUP:
 • EXPORTAR: Gera arquivo XML universal
