@@ -3202,17 +3202,56 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         // Clique agendado no relógio de áudio (não oscila quando o celular está ocupado)
-        function tocarClique(ctx, frequencia, volume, quando) {
-            const oscillator = ctx.createOscillator();
-            const gainNode = ctx.createGain();
-            oscillator.connect(gainNode);
-            gainNode.connect(ctx.destination);
-            oscillator.frequency.value = frequencia;
-            oscillator.type = 'square';
-            gainNode.gain.setValueAtTime(volume, quando);
-            gainNode.gain.exponentialRampToValueAtTime(0.001, quando + 0.1);
-            oscillator.start(quando);
-            oscillator.stop(quando + 0.1);
+        // Som do clique: tom curto e limpo + um "tic" de ruído no ataque (som de bloco de madeira)
+        // tipo: 'acento' (tempo 1), 'normal' ou 'contagem' (pré-contagem)
+        const VOZES_CLIQUE = {
+            acento:   { freq: 1760, volume: 0.9,  ruido: 0.35 },
+            normal:   { freq: 1175, volume: 0.6,  ruido: 0.25 },
+            contagem: { freq: 880,  volume: 0.75, ruido: 0.3 }
+        };
+        const ruidoPorContexto = new WeakMap();
+        function bufferDeRuido(ctx) {
+            let buf = ruidoPorContexto.get(ctx);
+            if (!buf) {
+                buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.03), ctx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+                ruidoPorContexto.set(ctx, buf);
+            }
+            return buf;
+        }
+
+        function tocarClique(ctx, tipo, quando) {
+            const voz = VOZES_CLIQUE[tipo] || VOZES_CLIQUE.normal;
+
+            // Tom: ataque rápido e queda curta, sem chiado
+            const osc = ctx.createOscillator();
+            const ganho = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(voz.freq, quando);
+            ganho.gain.setValueAtTime(0.0001, quando);
+            ganho.gain.exponentialRampToValueAtTime(voz.volume, quando + 0.002);
+            ganho.gain.exponentialRampToValueAtTime(0.0001, quando + 0.06);
+            osc.connect(ganho);
+            ganho.connect(ctx.destination);
+            osc.start(quando);
+            osc.stop(quando + 0.07);
+
+            // "Tic" do ataque, ajuda a ouvir no meio do som da banda
+            const ruido = ctx.createBufferSource();
+            ruido.buffer = bufferDeRuido(ctx);
+            const filtro = ctx.createBiquadFilter();
+            filtro.type = 'bandpass';
+            filtro.frequency.value = voz.freq * 2;
+            filtro.Q.value = 1.5;
+            const ganhoRuido = ctx.createGain();
+            ganhoRuido.gain.setValueAtTime(voz.ruido, quando);
+            ganhoRuido.gain.exponentialRampToValueAtTime(0.0001, quando + 0.02);
+            ruido.connect(filtro);
+            filtro.connect(ganhoRuido);
+            ganhoRuido.connect(ctx.destination);
+            ruido.start(quando);
+            ruido.stop(quando + 0.03);
         }
 
         // Agenda batidas com antecedência. onBatida(n, quando) recebe a batida n (0, 1, 2…).
@@ -3252,7 +3291,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             // Padrão 4/4, com destaque na primeira batida
             metronomeInterval = criarAgendadorMetronomo(ctx, currentBPM, (n, quando) => {
                 const acento = n % 4 === 0;
-                tocarClique(ctx, acento ? 800 : 400, acento ? 0.3 : 0.2, quando);
+                tocarClique(ctx, acento ? 'acento' : 'normal', quando);
             });
         }
 
@@ -3326,12 +3365,12 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             metronomeIntervalIndependente = criarAgendadorMetronomo(ctx, metronomeBPM, (n, quando) => {
                 if (n < precontagem) {
                     // Pré-contagem: 4 cliques mais agudos
-                    tocarClique(ctx, 600, 0.3, quando);
+                    tocarClique(ctx, 'contagem', quando);
                     aoTempo(ctx, quando, () => { if (metronomeRunning) status.textContent = `Pré-contagem: ${precontagem - n}`; });
                     return;
                 }
                 const acento = (n - precontagem) % 4 === 0;
-                tocarClique(ctx, acento ? 800 : 400, 0.3, quando);
+                tocarClique(ctx, acento ? 'acento' : 'normal', quando);
                 aoTempo(ctx, quando, () => {
                     if (!metronomeRunning) return;
                     status.textContent = 'Tocando...';
@@ -4396,13 +4435,26 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             pararTodasNotas();
         }
 
+        // Timbre de corda: harmônicos na frequência exata (afinado) e com volume de cordas reais.
+        // Em celular o grave da corda quase não sai no alto-falante; os harmônicos fazem a nota ser ouvida.
+        let tunerGanho = null;
+        const harmonicosCorda = {
+            bass:   [0, 1, 0.75, 0.5, 0.35, 0.22, 0.15, 0.1, 0.07, 0.05, 0.03],
+            guitar: [0, 1, 0.55, 0.38, 0.22, 0.14, 0.09, 0.05, 0.03]
+        };
+
         function tocarNota(nota, tipo) {
-            // Parar nota atual se estiver tocando
+            const botaoAtual = (window.event && window.event.target) ? window.event.target.closest('.string-btn') : null;
+
+            // Tocar a mesma corda de novo desliga a nota
+            if (notaAtual === nota && tunerOscillator) {
+                pararTodasNotas();
+                return;
+            }
             pararTodasNotas();
             
             // Obter frequência da nota
             const frequencia = frequencias[tipo][nota];
-            
             if (!frequencia) {
                 console.error('Frequência não encontrada para a nota:', nota);
                 return;
@@ -4412,40 +4464,58 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             if (!tunerAudioContext) {
                 tunerAudioContext = new (window.AudioContext || window.webkitAudioContext)();
             }
+            const ctx = tunerAudioContext;
+            if (ctx.state === 'suspended') ctx.resume();
+            const agora = ctx.currentTime;
+
+            const amps = harmonicosCorda[tipo] || harmonicosCorda.guitar;
+            const real = new Float32Array(amps.length);
+            const imag = Float32Array.from(amps);
+            const onda = ctx.createPeriodicWave(real, imag);
+
+            tunerOscillator = ctx.createOscillator();
+            tunerOscillator.setPeriodicWave(onda);
+            tunerOscillator.frequency.setValueAtTime(frequencia, agora);
+
+            // Filtro suaviza o brilho, como uma corda já tocada há um instante
+            const filtro = ctx.createBiquadFilter();
+            filtro.type = 'lowpass';
+            filtro.frequency.setValueAtTime(frequencia * 12, agora);
+            filtro.frequency.exponentialRampToValueAtTime(frequencia * 6, agora + 1.5);
+            filtro.Q.value = 0.5;
+
+            // Envelope: ataque de corda, cai um pouco e fica soando até você parar
+            tunerGanho = ctx.createGain();
+            tunerGanho.gain.setValueAtTime(0.0001, agora);
+            tunerGanho.gain.exponentialRampToValueAtTime(0.5, agora + 0.01);
+            tunerGanho.gain.exponentialRampToValueAtTime(0.28, agora + 1.2);
+
+            tunerOscillator.connect(filtro);
+            filtro.connect(tunerGanho);
+            tunerGanho.connect(ctx.destination);
+            tunerOscillator.start(agora);
             
-            // Criar oscilador
-            tunerOscillator = tunerAudioContext.createOscillator();
-            const gainNode = tunerAudioContext.createGain();
-            
-            // Configurar oscilador
-            tunerOscillator.type = 'sine'; // Onda senoidal para som puro
-            tunerOscillator.frequency.setValueAtTime(frequencia, tunerAudioContext.currentTime);
-            
-            // Configurar ganho (volume)
-            gainNode.gain.setValueAtTime(0.3, tunerAudioContext.currentTime); // Volume moderado
-            
-            // Conectar e iniciar
-            tunerOscillator.connect(gainNode);
-            gainNode.connect(tunerAudioContext.destination);
-            tunerOscillator.start();
-            
-            // Salvar nota atual
             notaAtual = nota;
-            
-            // Atualizar visual do botão
-            const botaoAtual = event.target.closest('.string-btn');
-            if (botaoAtual) {
-                botaoAtual.classList.add('playing');
-            }
-            
+            if (botaoAtual) botaoAtual.classList.add('playing');
             console.log(`🎵 Tocando nota: ${nota} (${frequencia} Hz)`);
         }
 
         function pararTodasNotas() {
             if (tunerOscillator) {
-                tunerOscillator.stop();
-                tunerOscillator.disconnect();
+                const ctx = tunerAudioContext;
+                const osc = tunerOscillator;
+                const ganho = tunerGanho;
+                const agora = ctx.currentTime;
+                // Desliga suave, sem estalo
+                if (ganho) {
+                    ganho.gain.cancelScheduledValues(agora);
+                    ganho.gain.setValueAtTime(Math.max(ganho.gain.value, 0.0001), agora);
+                    ganho.gain.exponentialRampToValueAtTime(0.0001, agora + 0.12);
+                }
+                osc.stop(agora + 0.15);
+                osc.onended = () => { try { osc.disconnect(); ganho && ganho.disconnect(); } catch (e) {} };
                 tunerOscillator = null;
+                tunerGanho = null;
             }
             
             // Remover classe playing de todos os botões
