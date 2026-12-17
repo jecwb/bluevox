@@ -1969,6 +1969,14 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
 .ef-acoes button{padding:12px;border-radius:12px;border:1px solid var(--line,#444);background:var(--surf,#111);color:var(--cor-texto);font-size:16px;text-align:left}
 .ef-acoes button.principal{background:var(--cor-primaria);color:var(--cor-fundo);font-weight:700;text-align:center}
 .ef-acoes button.perigo{color:#ff6b6b}
+
+/* ===== v2.6.0: pedal USB (controle) ===== */
+.pedal-usb-status{font-size:13px;color:var(--cor-secundaria);margin:4px 0 8px;line-height:1.5}
+.pedal-usb-linha{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+.pedal-usb-linha .acao{flex:1 1 180px;font-size:14px}
+.pedal-usb-linha .atual{min-width:90px;font-weight:700;color:var(--cor-primaria);font-size:14px}
+.pedal-usb-linha button{padding:8px 12px;border-radius:10px;border:1px solid var(--cor-primaria);background:transparent;color:var(--cor-primaria);font-size:14px;cursor:pointer}
+.pedal-usb-linha button.aprendendo{background:var(--cor-destaque);color:#000;border-color:var(--cor-destaque)}
     </style>
 </head>
 <body>
@@ -2209,7 +2217,7 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.5.0 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.6.0 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2543,6 +2551,13 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                         <label class="checkbox-linha"><input type="checkbox" id="cfg-metronomo-mudo" onchange="salvarOpcoesMetronomo()"> Só piscar, sem o som do clique</label>
                     </div>
 
+                    <div class="form-group">
+                        <label>PEDAL USB (Raspberry, placa de fliperama ou controle):</label>
+                        <div id="pedal-usb-status" class="pedal-usb-status"></div>
+                        <div id="pedal-usb-lista"></div>
+                        <button type="button" class="btn btn-secondary" onclick="restaurarControlesPedal()">↺ Botões padrão</button>
+                    </div>
+
                     <div class="form-actions">
                         <button type="button" class="btn btn-secondary" onclick="fecharConfigModal()">Fechar</button>
                         <button type="button" class="btn" onclick="resetarTema()">🔄 Tema Padrão</button>
@@ -2871,6 +2886,208 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
         function pedalAvancar(repetido) { pedal(1, repetido); }
         function pedalVoltar(repetido) { pedal(-1, repetido); }
+
+
+        // ===== PEDAL USB: CONTROLE, PLACA DE FLIPERAMA OU TECLA ESCOLHIDA (v2.6.0) =====
+        // Placas USB de botões de fliperama aparecem como controle de videogame (gamepad).
+        // O navegador só avisa do controle depois do primeiro aperto, e a leitura é feita algumas vezes por segundo.
+        const ACOES_PEDAL = [
+            ['avancar', '▶ Avançar: rola a letra e, no fim, vai para a próxima'],
+            ['voltar', '◀ Voltar: rola para cima e, no início, volta uma'],
+            ['proxima', '⏭️ Próxima música direto'],
+            ['anterior', '⏮️ Música anterior direto'],
+            ['scroll', '📜 Liga e desliga o scroll automático']
+        ];
+        const CONTROLES_PADRAO = { avancar: { tipo: 'botao', n: 0 }, voltar: { tipo: 'botao', n: 1 } };
+        let controlesPedal = lerControlesPedal();
+        let aprendendoAcao = null;
+        let estadoControles = {};
+        let repousoEixos = {};
+        let ultimoControle = '';
+        let aparelhoControle = '';
+        let leituraControles = null;
+
+        function lerControlesPedal() {
+            try {
+                const c = JSON.parse(localStorage.getItem('controlesPedal') || 'null');
+                if (c && typeof c === 'object' && !Array.isArray(c)) return c;
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(CONTROLES_PADRAO));
+        }
+
+        function salvarControlesPedal() {
+            localStorage.setItem('controlesPedal', JSON.stringify(controlesPedal));
+        }
+
+        function chaveControle(c) {
+            if (!c) return '';
+            if (c.tipo === 'botao') return 'b' + c.n;
+            if (c.tipo === 'eixo') return 'e' + c.n + (c.s > 0 ? '+' : '-');
+            return 'k' + c.key;
+        }
+
+        function nomeControle(c) {
+            if (!c) return '—';
+            if (c.tipo === 'botao') return 'Botão ' + (c.n + 1);
+            if (c.tipo === 'eixo') return 'Alavanca ' + (c.n + 1) + (c.s > 0 ? ' +' : ' −');
+            const nomes = { ' ': 'Espaço', 'ArrowUp': '↑', 'ArrowDown': '↓', 'ArrowLeft': '←', 'ArrowRight': '→', 'PageUp': 'Page Up', 'PageDown': 'Page Down' };
+            return 'Tecla ' + (nomes[c.key] || c.key);
+        }
+
+        function acaoDoControle(c) {
+            const chave = chaveControle(c);
+            return Object.keys(controlesPedal).find(a => chaveControle(controlesPedal[a]) === chave) || null;
+        }
+
+        function outraJanelaAberta() {
+            if (document.documentElement.classList.contains('trancado')) return true;
+            const folha = document.getElementById('ef-sheet');
+            if (folha && !folha.hidden) return true;
+            return Array.from(document.querySelectorAll('.modal')).some(m => m.id !== 'music-modal' && m.style.display === 'block');
+        }
+
+        function executarAcaoPedal(acao, repetido) {
+            if (document.getElementById('config-modal').style.display === 'block') return; // testando o pedal nos ajustes
+            const musicaAberta = document.getElementById('music-modal').style.display === 'block';
+            if (!musicaAberta) {
+                // Com a lista na tela (como no Raspberry ao ligar), o pedal abre a música do setlist
+                if (outraJanelaAberta() || repetido || !setlist.length || acao === 'scroll') return;
+                const pos = indiceMusicaAtual >= 0 && indiceMusicaAtual < setlist.length ? indiceMusicaAtual : 0;
+                abrirMusicaSetlist(setlist[pos], pos);
+                return;
+            }
+            if (acao === 'avancar') pedal(1, repetido);
+            else if (acao === 'voltar') pedal(-1, repetido);
+            else if (repetido) return;
+            else if (acao === 'proxima') { if (setlist.length) proximaMusica(); else mostrarAvisoPedal('Setlist vazio'); }
+            else if (acao === 'anterior') { if (setlist.length) musicaAnterior(); else mostrarAvisoPedal('Setlist vazio'); }
+            else if (acao === 'scroll') toggleAutoScroll();
+        }
+
+        // Um controle foi apertado. Devolve true se fez alguma coisa.
+        function controleApertado(c, repetido) {
+            ultimoControle = nomeControle(c);
+            if (aprendendoAcao) {
+                if (repetido) return true;
+                const chave = chaveControle(c);
+                Object.keys(controlesPedal).forEach(a => { if (chaveControle(controlesPedal[a]) === chave) delete controlesPedal[a]; });
+                controlesPedal[aprendendoAcao] = c;
+                aprendendoAcao = null;
+                salvarControlesPedal();
+                atualizarPainelControles();
+                return true;
+            }
+            atualizarPainelControles();
+            const acao = acaoDoControle(c);
+            if (!acao) return false;
+            executarAcaoPedal(acao, repetido);
+            return true;
+        }
+
+        function mudarEstadoControle(id, apertado, c) {
+            const agora = Date.now();
+            const st = estadoControles[id] || (estadoControles[id] = { on: false, desde: 0 });
+            if (apertado === st.on) return;
+            if (agora - st.desde < 60) return; // contato do pedal tremendo
+            st.on = apertado;
+            st.desde = agora;
+            if (apertado) controleApertado(c, false);
+        }
+
+        function lerControles() {
+            const lista = navigator.getGamepads ? Array.from(navigator.getGamepads() || []) : [];
+            let algum = false;
+            lista.forEach(gp => {
+                if (!gp) return;
+                algum = true;
+                if (aparelhoControle !== gp.id) { aparelhoControle = gp.id; atualizarPainelControles(); }
+                (gp.buttons || []).forEach((b, n) => {
+                    const apertado = typeof b === 'object' ? (b.pressed || b.value > 0.5) : b > 0.5;
+                    mudarEstadoControle(gp.index + ':b' + n, apertado, { tipo: 'botao', n });
+                });
+                (gp.axes || []).forEach((v, n) => {
+                    const id = gp.index + ':e' + n;
+                    if (Math.abs(v) < 0.3) repousoEixos[id] = true;
+                    if (!repousoEixos[id]) return; // alavanca que fica sempre para um lado não conta
+                    mudarEstadoControle(id + '+', v > 0.6, { tipo: 'eixo', n, s: 1 });
+                    mudarEstadoControle(id + '-', v < -0.6, { tipo: 'eixo', n, s: -1 });
+                });
+            });
+            if (!algum) pararLeituraControles();
+        }
+
+        function iniciarLeituraControles() {
+            if (!leituraControles) leituraControles = setInterval(lerControles, 30);
+            lerControles();
+        }
+
+        function pararLeituraControles() {
+            clearInterval(leituraControles);
+            leituraControles = null;
+        }
+
+        window.addEventListener('gamepadconnected', e => {
+            aparelhoControle = e.gamepad ? e.gamepad.id : aparelhoControle;
+            iniciarLeituraControles();
+            atualizarPainelControles();
+        });
+        window.addEventListener('gamepaddisconnected', () => {
+            aparelhoControle = '';
+            estadoControles = {};
+            repousoEixos = {};
+            atualizarPainelControles();
+            setTimeout(lerControles, 100);
+        });
+
+        // Teclas ensinadas (placa que se apresenta como teclado) e o modo "ensinar"
+        document.addEventListener('keydown', e => {
+            if (aprendendoAcao) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                if (e.key === 'Escape') { aprendendoAcao = null; atualizarPainelControles(); return; }
+                controleApertado({ tipo: 'tecla', key: e.key }, e.repeat);
+                return;
+            }
+            if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+            const c = { tipo: 'tecla', key: e.key };
+            if (!acaoDoControle(c)) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            controleApertado(c, e.repeat);
+        }, true);
+
+        function ensinarControle(acao) {
+            aprendendoAcao = aprendendoAcao === acao ? null : acao;
+            iniciarLeituraControles();
+            atualizarPainelControles();
+        }
+
+        function restaurarControlesPedal() {
+            controlesPedal = JSON.parse(JSON.stringify(CONTROLES_PADRAO));
+            aprendendoAcao = null;
+            salvarControlesPedal();
+            atualizarPainelControles();
+        }
+
+        function atualizarPainelControles() {
+            const status = document.getElementById('pedal-usb-status');
+            const lista = document.getElementById('pedal-usb-lista');
+            if (!status || !lista) return;
+            status.innerHTML = (aparelhoControle
+                ? `🎮 Controle encontrado: ${escaparHTML(aparelhoControle)}`
+                : '🎮 Nenhum controle ainda. Aperte o pedal uma vez para o app encontrar.') +
+                (ultimoControle ? `<br>Último apertado: <b>${escaparHTML(ultimoControle)}</b>` : '') +
+                '<br>Para mudar, toque em Ensinar e aperte o pedal (ou a tecla).';
+            lista.innerHTML = ACOES_PEDAL.map(([acao, rotulo]) => `
+                <div class="pedal-usb-linha">
+                    <span class="acao">${rotulo}</span>
+                    <span class="atual">${escaparHTML(nomeControle(controlesPedal[acao]))}</span>
+                    <button type="button" class="${aprendendoAcao === acao ? 'aprendendo' : ''}" onclick="ensinarControle('${acao}')">${aprendendoAcao === acao ? 'Aperte agora… (Esc cancela)' : 'Ensinar'}</button>
+                </div>`).join('');
+        }
+
+        // Controle já ligado antes de abrir a página
+        setTimeout(() => { if (navigator.getGamepads) lerControles(); if (leituraControles === null && navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(Boolean)) iniciarLeituraControles(); }, 500);
 
         // ===== MODO PALCO =====
         function tamanhoFontePalco() { return modoVisualizacaoAtual === 'paisagem' ? 30 : 24; }
@@ -3626,6 +3843,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             document.getElementById('config-modal').style.display = 'block';
             document.getElementById('cfg-metronomo-visual').checked = metronomoVisual;
             document.getElementById('cfg-metronomo-mudo').checked = metronomoMudo;
+            atualizarPainelControles();
             const temaAtual = localStorage.getItem('temaRepertorio') || 'blue';
             document.querySelectorAll('.color-option').forEach(option => {
                 option.classList.remove('active');
@@ -3636,6 +3854,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         function fecharConfigModal() {
+            aprendendoAcao = null;
             document.getElementById('config-modal').style.display = 'none';
         }
 
@@ -6241,6 +6460,12 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Page Up ou ↑ = rola para cima. No início, mais um toque volta para a anterior
 • → e ← = trocam de música direto
 • Espaço = liga e desliga o scroll automático
+
+🎮 PEDAL USB (Raspberry, placa de fliperama ou controle):
+• Padrão: botão 1 avança e botão 2 volta, igual ao pedal acima
+• Com a lista na tela, o pedal abre a música do setlist
+• Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê
+• Também dá para ensinar uma tecla, se a placa funcionar como teclado
 
 🎧 VIRTUAL SOUND (VS):
 • Botão flutuante VS na parte inferior

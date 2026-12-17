@@ -2,7 +2,17 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.5.0 - 16/12/2026
+## v2.6.0 - 17/12/2026
+
+### Novo
+- **Pedal USB**: a página entende controle de videogame e placa USB de botões de fliperama (por exemplo, ligada num Raspberry com pedais de pé).
+  - Padrão: botão 1 avança e botão 2 volta, igual ao pedal Bluetooth (rola a letra e, no fim, mais um toque troca de música).
+  - Com a lista na tela, o pedal abre a música do setlist, para usar sem tela de toque.
+  - Em **Cores e ajustes > Pedal USB**: mostra o controle encontrado e o último botão apertado, e o botão **Ensinar** escolhe qual pedal faz cada coisa (avançar, voltar, próxima direto, anterior direto, scroll). Também aprende teclas, para placas que funcionam como teclado.
+  - Ignora a tremida do contato do pedal e não repete quando o pedal fica apertado.
+- **RASPBERRY.md**: passo a passo para deixar um Raspberry Pi 3 abrindo a página em tela cheia num monitor.
+
+## v2.5.0 - 16/12/2026 (commit 0d1a94a)
 
 ### Novo
 - **Editor fácil de letra** ao adicionar ou editar música: não precisa mais digitar `[R]` nem `[|G|]`.

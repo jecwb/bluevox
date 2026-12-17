@@ -1,4 +1,4 @@
-const VERSION = 'bluevox-v2.5.0'; // mesma versão do rodapé e do CHANGELOG.md
+const VERSION = 'bluevox-v2.6.0'; // mesma versão do rodapé e do CHANGELOG.md
 // Os VS ficam num cache próprio, que não é apagado quando a versão muda
 const CACHE_VS = 'bluevox-vs';
 const CACHE_SHELL = 'bluevox-shell'; // cópia feita pelo botão "Preparar para o show"
