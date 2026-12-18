@@ -2177,6 +2177,10 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
                             🔄 Update do Repertório
                         </button>
 
+                        <button class="btn" id="botao-enviar-repertorio" onclick="enviarRepertorio()">
+                            📤 Enviar repertório para a banda
+                        </button>
+
                         <button class="btn" onclick="carregarSetlistDaBanda()">
                             🎵 Carregar Setlist da Banda
                         </button>
@@ -2217,7 +2221,7 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.6.0 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.7.0 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2556,6 +2560,17 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                         <div id="pedal-usb-status" class="pedal-usb-status"></div>
                         <div id="pedal-usb-lista"></div>
                         <button type="button" class="btn btn-secondary" onclick="restaurarControlesPedal()">↺ Botões padrão</button>
+                    </div>
+
+                    <div class="form-group" id="secao-chave-github">
+                        <label>ENVIAR REPERTÓRIO PARA A BANDA:</label>
+                        <div id="chave-github-status" class="pedal-usb-status"></div>
+                        <input type="password" id="cfg-chave-github" class="form-input" placeholder="Cole aqui a chave do GitHub da banda" autocomplete="off" autocapitalize="off" spellcheck="false">
+                        <input type="text" id="cfg-nome-editor" class="form-input" placeholder="Seu nome (aparece no histórico do GitHub)" maxlength="40" style="margin-top:8px">
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                            <button type="button" class="btn" onclick="salvarChaveGithub()">💾 Guardar</button>
+                            <button type="button" class="btn btn-secondary" onclick="apagarChaveGithub()">🗑️ Tirar a chave deste aparelho</button>
+                        </div>
                     </div>
 
                     <div class="form-actions">
@@ -3173,6 +3188,296 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             return String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
+
+
+        // ===== ENVIAR REPERTÓRIO PARA A BANDA (v2.7.0) =====
+        // Grava o repertorio.xml direto no GitHub com a chave da banda, guardada só neste aparelho.
+        // Antes de gravar, junta com o que já está lá, para não apagar o que outra pessoa enviou.
+        const GITHUB_REPO = 'jecwb/bluevox';
+        const GITHUB_ARQUIVO = 'repertorio.xml';
+        const GITHUB_BRANCH = 'main';
+        const GITHUB_API_ARQUIVO = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_ARQUIVO}`;
+        let enviandoRepertorio = false;
+
+        function chaveGithub() { return (localStorage.getItem('githubChaveBanda') || '').trim(); }
+
+        function atualizarPainelChaveGithub() {
+            const st = document.getElementById('chave-github-status');
+            if (!st) return;
+            const campo = document.getElementById('cfg-chave-github');
+            if (campo) campo.value = '';
+            const nome = document.getElementById('cfg-nome-editor');
+            if (nome) nome.value = localStorage.getItem('nomeEditorRepertorio') || '';
+            st.innerHTML = chaveGithub()
+                ? '✅ A chave está guardada neste aparelho. O botão "Enviar repertório para a banda" já funciona.'
+                : '🔑 Sem chave neste aparelho. Cole a chave do GitHub da banda para poder enviar o repertório.';
+        }
+
+        function salvarChaveGithub() {
+            const campo = document.getElementById('cfg-chave-github');
+            const nome = document.getElementById('cfg-nome-editor');
+            const chave = (campo.value || '').replace(/\s+/g, '');
+            if (nome) localStorage.setItem('nomeEditorRepertorio', nome.value.replace(/\s+/g, ' ').trim().slice(0, 40));
+            if (chave) {
+                if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(chave) &&
+                    !confirm('Essa chave não parece uma chave do GitHub (elas começam com github_pat_). Guardar assim mesmo?')) return;
+                localStorage.setItem('githubChaveBanda', chave);
+            }
+            atualizarPainelChaveGithub();
+            mostrarAvisoPedal(chave ? '🔑 Chave guardada neste aparelho' : '💾 Nome guardado');
+        }
+
+        function apagarChaveGithub() {
+            localStorage.removeItem('githubChaveBanda');
+            atualizarPainelChaveGithub();
+        }
+
+        function guardarBaseRepertorio(lista, nomesSetlist, recados) {
+            const base = {
+                musicas: (lista || []).map(m => ({ nome: m.nome, letra: m.letra, bpm: m.bpm || null, notas: m.notas || null })),
+                setlist: nomesSetlist || [],
+                recados: recados || {}
+            };
+            try { localStorage.setItem('repertorioBase', JSON.stringify(base)); } catch (e) {}
+        }
+
+        function lerBaseRepertorio() {
+            try {
+                const b = JSON.parse(localStorage.getItem('repertorioBase') || 'null');
+                if (b && Array.isArray(b.musicas)) return b;
+            } catch (e) {}
+            return null;
+        }
+
+        // Logo depois de enviar, a página da banda ainda mostra a versão antiga por alguns minutos
+        function envioAindaPublicando(hashOnline) {
+            const anterior = localStorage.getItem('repertorioHashAnterior');
+            const quando = parseInt(localStorage.getItem('repertorioEnviadoEm') || '0');
+            return !!anterior && hashOnline === anterior && Date.now() - quando < 15 * 60 * 1000;
+        }
+
+        function assinaturaMusica(m) {
+            return m ? [String(m.letra || ''), String(m.bpm || ''), String(m.notas || '')].join('\u0001') : null;
+        }
+
+        function assinaturaSetlist(nomes, recados) {
+            return JSON.stringify((nomes || []).map(n => [chaveMusica(n), (recados || {})[chaveMusica(n)] || '']));
+        }
+
+        function lerMusicasDoXML(xmlDoc) {
+            const lista = [];
+            xmlDoc.querySelectorAll('musica').forEach(n => {
+                const pegar = tag => n.querySelector(tag)?.textContent || '';
+                const nome = pegar('nome'), letra = pegar('letra');
+                if (!nome || !letra) return;
+                const m = { nome, letra, bpm: pegar('bpm') || null, notas: pegar('notas') || null };
+                if (pegar('dataCriacao')) m.dataCriacao = pegar('dataCriacao');
+                if (pegar('dataModificacao')) m.dataModificacao = pegar('dataModificacao');
+                lista.push(m);
+            });
+            return lista;
+        }
+
+        // Junta as músicas deste aparelho (local) com as que estão no GitHub (remoto),
+        // usando a última versão que este aparelho recebeu (base) para saber quem mudou o quê.
+        // minhaNosConflitos: true = nas músicas mudadas dos dois lados vale a deste aparelho.
+        function juntarRepertorio(local, remoto, base, minhaNosConflitos) {
+            const porChave = lista => new Map((lista || []).map(m => [chaveMusica(m.nome), m]));
+            const mL = porChave(local), mR = porChave(remoto), mB = base ? porChave(base) : null;
+            const resultado = [], conflitos = [], novas = [], alteradas = [], apagadas = [];
+            const daqui = m => ({ ...m, noSetlist: undefined });
+            remoto.forEach(R => {
+                const k = chaveMusica(R.nome);
+                const L = mL.get(k), B = mB ? mB.get(k) : undefined;
+                const sL = assinaturaMusica(L), sR = assinaturaMusica(R), sB = assinaturaMusica(B);
+                if (!L) {
+                    // Apagada aqui: só some se ninguém mexeu nela lá
+                    if (B && sB === sR) { apagadas.push(R.nome); return; }
+                    resultado.push(R);
+                    return;
+                }
+                if (sL === sR) { resultado.push(R.nome === L.nome ? R : { ...R, nome: L.nome }); return; }
+                if (B && sB === sR) { resultado.push(daqui(L)); alteradas.push(L.nome); return; } // só mudou aqui
+                if (B && sB === sL) { resultado.push(R); return; } // só mudou lá
+                conflitos.push(L.nome);
+                if (minhaNosConflitos) { resultado.push(daqui(L)); alteradas.push(L.nome); }
+                else resultado.push(R);
+            });
+            local.forEach(L => {
+                const k = chaveMusica(L.nome);
+                if (mR.has(k)) return;
+                const B = mB ? mB.get(k) : undefined;
+                if (B && assinaturaMusica(B) === assinaturaMusica(L)) return; // apagada lá e sem mudança aqui
+                resultado.push(daqui(L));
+                if (B) alteradas.push(L.nome); else novas.push(L.nome);
+            });
+            resultado.forEach(m => delete m.noSetlist);
+            return { musicas: resultado, conflitos, novas, alteradas, apagadas, temBase: !!base };
+        }
+
+        function textoParaBase64(texto) {
+            const bytes = new TextEncoder().encode(texto);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            return btoa(bin);
+        }
+
+        function base64ParaTexto(b64) {
+            const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new TextDecoder().decode(bytes);
+        }
+
+        function erroDoGithub(status) {
+            if (status === 401) return 'A chave do GitHub não funcionou (errada ou vencida). Crie uma chave nova e cole em "Cores e ajustes".';
+            if (status === 403) return 'A chave não tem permissão para gravar. Ao criar a chave, em "Contents" escolha "Read and write".';
+            if (status === 404) return `A chave não tem acesso ao repositório ${GITHUB_REPO}. Ao criar a chave, escolha esse repositório.`;
+            if (status === 409 || status === 422) return 'Outra pessoa enviou o repertório agora mesmo. Toque em Enviar de novo para juntar com o que ela mandou.';
+            return `O GitHub respondeu com erro ${status}. Tente de novo daqui a pouco.`;
+        }
+
+        async function chamarGithub(metodo, corpo) {
+            const resp = await fetch(GITHUB_API_ARQUIVO + (metodo === 'GET' ? `?ref=${GITHUB_BRANCH}` : ''), {
+                method: metodo,
+                cache: 'no-store',
+                headers: {
+                    'Accept': 'application/vnd.github+json',
+                    'Authorization': `Bearer ${chaveGithub()}`,
+                    'X-GitHub-Api-Version': '2022-11-28',
+                    ...(corpo ? { 'Content-Type': 'application/json' } : {})
+                },
+                body: corpo ? JSON.stringify(corpo) : undefined
+            });
+            if (!resp.ok) {
+                const erro = new Error(erroDoGithub(resp.status));
+                erro.status = resp.status;
+                throw erro;
+            }
+            return resp.json();
+        }
+
+        function marcarBotaoEnviar(ocupado) {
+            const b = document.getElementById('botao-enviar-repertorio');
+            if (!b) return;
+            b.disabled = ocupado;
+            b.textContent = ocupado ? '⏳ Enviando…' : '📤 Enviar repertório para a banda';
+        }
+
+        function listaCurta(nomes) {
+            const max = 8;
+            return nomes.slice(0, max).map(n => '• ' + n).join('\n') + (nomes.length > max ? `\n• e mais ${nomes.length - max}` : '');
+        }
+
+        async function enviarRepertorio() {
+            if (enviandoRepertorio) return;
+            if (!chaveGithub()) {
+                if (confirm('🔑 Para enviar, este aparelho precisa da chave do GitHub da banda.\n\nQuem cuida da página cria a chave uma vez e passa para quem edita. Cada um cola a chave uma vez em "Cores e ajustes".\n\nAbrir os ajustes agora?')) {
+                    mostrarConfiguracoes();
+                    const secao = document.getElementById('secao-chave-github');
+                    if (secao && secao.scrollIntoView) secao.scrollIntoView({ block: 'center' });
+                }
+                return;
+            }
+            if (navigator.onLine === false) { alert('📶 Sem internet. Conecte e tente de novo.'); return; }
+            enviandoRepertorio = true;
+            marcarBotaoEnviar(true);
+            try {
+                // 1. O que está no GitHub agora
+                const atual = await chamarGithub('GET');
+                const xmlRemoto = base64ParaTexto(atual.content);
+                const docRemoto = new DOMParser().parseFromString(xmlRemoto, 'application/xml');
+                if (docRemoto.getElementsByTagName('parsererror').length > 0) throw new Error('O repertorio.xml do GitHub está com defeito. Peça ajuda antes de enviar.');
+                const remoto = lerMusicasDoXML(docRemoto);
+                const setlistRemoto = extrairSetlistDoXML(docRemoto);
+                const recadosRemoto = extrairRecadosDoXML(docRemoto);
+                const hashRemoto = calcularHash(remoto, setlistRemoto, recadosRemoto);
+                const base = lerBaseRepertorio();
+
+                // 2. Músicas mudadas aqui e lá
+                let junta = juntarRepertorio(musicas, remoto, base ? base.musicas : null, false);
+                if (junta.conflitos.length) {
+                    const minha = confirm((junta.temBase
+                        ? '⚠️ Estas músicas foram mudadas neste aparelho e também por outra pessoa da banda:'
+                        : '⚠️ Estas músicas estão diferentes aqui e no repertório da banda, e não dá para saber qual é a mais nova:') +
+                        `\n\n${listaCurta(junta.conflitos)}\n\nOK = enviar a versão deste aparelho\nCancelar = manter a versão que está na banda\n\nAs outras mudanças vão do mesmo jeito.`);
+                    junta = juntarRepertorio(musicas, remoto, base ? base.musicas : null, minha);
+                }
+
+                // 3. Setlist da banda
+                const nomesFinais = new Set(junta.musicas.map(m => chaveMusica(m.nome)));
+                const setlistLocal = setlist.map(i => musicas[i]?.nome).filter(n => n && nomesFinais.has(chaveMusica(n)));
+                const sigLocal = assinaturaSetlist(setlistLocal, recadosSetlist);
+                const sigRemoto = assinaturaSetlist(setlistRemoto, recadosRemoto);
+                const sigBase = base ? assinaturaSetlist(base.setlist, base.recados) : null;
+                let setlistFinal = setlistRemoto.filter(n => nomesFinais.has(chaveMusica(n)));
+                let recadosFinal = recadosRemoto;
+                let mandaSetlist = false;
+                if (sigLocal !== sigRemoto && sigLocal !== sigBase && (setlistLocal.length || base)) {
+                    mandaSetlist = confirm(`🎵 Enviar também o setlist deste aparelho (${setlistLocal.length} música(s)) como setlist da banda?` +
+                        (base && sigRemoto !== sigBase ? '\n\nOutra pessoa também mudou o setlist da banda.' : '') +
+                        '\n\nOK = enviar o meu setlist\nCancelar = manter o setlist da banda');
+                }
+                if (mandaSetlist) {
+                    setlistFinal = setlistLocal;
+                    recadosFinal = {};
+                    setlistLocal.forEach(n => { const r = recadosSetlist[chaveMusica(n)]; if (r) recadosFinal[chaveMusica(n)] = r; });
+                }
+
+                const hashFinal = calcularHash(junta.musicas, setlistFinal, recadosFinal);
+                const nomesSetlistAqui = setlist.map(i => musicas[i]?.nome).filter(Boolean);
+                const aplicarAqui = () => {
+                    musicas = junta.musicas.map(m => ({ ...m }));
+                    aplicarSetlistPorNomes(nomesSetlistAqui);
+                    localStorage.setItem('repertorioHash', hashFinal);
+                    guardarBaseRepertorio(junta.musicas, setlistFinal, recadosFinal);
+                    const aviso = document.getElementById('update-alert');
+                    if (aviso) aviso.style.display = 'none';
+                    salvarMusicas();
+                    exibirListaMusicas();
+                    exibirSetlist();
+                };
+
+                // 4. Nada para mandar
+                if (hashFinal === hashRemoto) {
+                    const recebeu = calcularHash(musicas, [], {}) !== calcularHash(junta.musicas, [], {});
+                    aplicarAqui();
+                    alert('✅ Nada novo para enviar: o repertório da banda já tem tudo deste aparelho.' +
+                        (recebeu ? '\n\nEste aparelho recebeu as mudanças que outras pessoas enviaram.' : ''));
+                    return;
+                }
+
+                // 5. Confirmar
+                const partes = [];
+                if (junta.novas.length) partes.push(`➕ ${junta.novas.length} nova(s):\n${listaCurta(junta.novas)}`);
+                if (junta.alteradas.length) partes.push(`✏️ ${junta.alteradas.length} alterada(s):\n${listaCurta(junta.alteradas)}`);
+                if (junta.apagadas.length) partes.push(`🗑️ ${junta.apagadas.length} apagada(s):\n${listaCurta(junta.apagadas)}`);
+                if (mandaSetlist) partes.push(`🎵 Setlist da banda: ${setlistFinal.length} música(s)`);
+                if (!partes.length) partes.push('Pequenos ajustes no repertório');
+                if (!confirm(`📤 Enviar para a banda?\n\n${partes.join('\n\n')}\n\nQuem abrir a página recebe o aviso de update em poucos minutos.`)) return;
+
+                // 6. Gravar no GitHub
+                const quem = localStorage.getItem('nomeEditorRepertorio');
+                const resumo = [junta.novas.length && `${junta.novas.length} nova(s)`, junta.alteradas.length && `${junta.alteradas.length} alterada(s)`,
+                    junta.apagadas.length && `${junta.apagadas.length} apagada(s)`, mandaSetlist && 'setlist'].filter(Boolean).join(', ');
+                await chamarGithub('PUT', {
+                    message: `Repertório enviado pela página${quem ? ' por ' + quem : ''}${resumo ? ' (' + resumo + ')' : ''}`,
+                    content: textoParaBase64(gerarXMLRepertorio(junta.musicas, setlistFinal, recadosFinal)),
+                    sha: atual.sha,
+                    branch: GITHUB_BRANCH
+                });
+                localStorage.setItem('repertorioHashAnterior', hashRemoto);
+                localStorage.setItem('repertorioEnviadoEm', String(Date.now()));
+                aplicarAqui();
+                alert('✅ Repertório enviado para a banda!\n\nEm poucos minutos, quem abrir a página recebe o aviso de update.');
+            } catch (erro) {
+                console.error('Erro ao enviar repertório:', erro);
+                alert('❌ Não deu para enviar.\n\n' + (erro.status ? erro.message : (erro.message && !/fetch|network/i.test(erro.message) ? erro.message : 'Sem conexão com o GitHub. Confira a internet e tente de novo.')));
+            } finally {
+                enviandoRepertorio = false;
+                marcarBotaoEnviar(false);
+            }
+        }
 
         // ===== EDITOR FÁCIL (v2.5.0) =====
         // Edita a letra sem digitar tags: toque numa palavra para pôr acorde, toque no R para refrão.
@@ -3844,6 +4149,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             document.getElementById('cfg-metronomo-visual').checked = metronomoVisual;
             document.getElementById('cfg-metronomo-mudo').checked = metronomoMudo;
             atualizarPainelControles();
+            atualizarPainelChaveGithub();
             const temaAtual = localStorage.getItem('temaRepertorio') || 'blue';
             document.querySelectorAll('.color-option').forEach(option => {
                 option.classList.remove('active');
@@ -5515,52 +5821,49 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         // FUNÇÕES DE BACKUP EM XML
-        function exportarDados() {
-            // Criar estrutura XML
+        function cdataXML(texto) {
+            return '<![CDATA[' + String(texto ?? '').replace(/\]\]>/g, ']]]]><![CDATA[>') + ']]>';
+        }
+
+        // Monta o repertorio.xml. recados: { NOME EM MAIÚSCULAS: recado }
+        function gerarXMLRepertorio(lista, nomesSetlist, recados) {
             let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
             xml += '<repertorio>\n';
             xml += `  <info>\n`;
             xml += `    <aplicacao>Repertório BlueVox</aplicacao>\n`;
-            xml += `    <versao>2.0</versao>\n`; // ATUALIZADO PARA 2.0
+            xml += `    <versao>2.0</versao>\n`;
             xml += `    <dataExportacao>${new Date().toISOString()}</dataExportacao>\n`;
-            xml += `    <totalMusicas>${musicas.length}</totalMusicas>\n`;
+            xml += `    <totalMusicas>${lista.length}</totalMusicas>\n`;
             xml += `  </info>\n`;
             xml += `  <musicas>\n`;
-            
-            // Adicionar cada música
-            musicas.forEach(musica => {
+            lista.forEach(musica => {
                 xml += `    <musica>\n`;
-                xml += `      <nome><![CDATA[${musica.nome}]]></nome>\n`;
-                xml += `      <letra><![CDATA[${musica.letra}]]></letra>\n`;
-                if (musica.bpm) {
-                    xml += `      <bpm>${musica.bpm}</bpm>\n`;
-                }
-                if (musica.notas) {
-                    xml += `      <notas><![CDATA[${musica.notas}]]></notas>\n`;
-                }
-                xml += `      <dataCriacao>${musica.dataCriacao || ''}</dataCriacao>\n`;
-                if (musica.dataModificacao) {
-                    xml += `      <dataModificacao>${musica.dataModificacao}</dataModificacao>\n`;
-                }
+                xml += `      <nome>${cdataXML(musica.nome)}</nome>\n`;
+                xml += `      <letra>${cdataXML(musica.letra)}</letra>\n`;
+                if (musica.bpm) xml += `      <bpm>${escaparAtributoXML(musica.bpm)}</bpm>\n`;
+                if (musica.notas) xml += `      <notas>${cdataXML(musica.notas)}</notas>\n`;
+                xml += `      <dataCriacao>${escaparAtributoXML(musica.dataCriacao || '')}</dataCriacao>\n`;
+                if (musica.dataModificacao) xml += `      <dataModificacao>${escaparAtributoXML(musica.dataModificacao)}</dataModificacao>\n`;
                 xml += `    </musica>\n`;
             });
-            
             xml += `  </musicas>\n`;
-
-            // Setlist do show, pelo nome das músicas (a banda toda abre o mesmo)
-            const nomesSetlist = setlist.map(i => musicas[i]?.nome).filter(Boolean);
             if (nomesSetlist.length > 0) {
                 xml += `  <setlist>\n`;
                 nomesSetlist.forEach(nome => {
-                    const recado = recadoDaMusica(nome);
+                    const recado = (recados || {})[chaveMusica(nome)];
                     xml += recado
-                        ? `    <item recado="${escaparAtributoXML(recado)}"><![CDATA[${nome}]]></item>\n`
-                        : `    <item><![CDATA[${nome}]]></item>\n`;
+                        ? `    <item recado="${escaparAtributoXML(recado)}">${cdataXML(nome)}</item>\n`
+                        : `    <item>${cdataXML(nome)}</item>\n`;
                 });
                 xml += `  </setlist>\n`;
             }
             xml += `</repertorio>`;
-            
+            return xml;
+        }
+
+        function exportarDados() {
+            const nomesSetlist = setlist.map(i => musicas[i]?.nome).filter(Boolean);
+            const xml = gerarXMLRepertorio(musicas, nomesSetlist, recadosSetlist);
             // Criar e baixar arquivo
             const blob = new Blob([xml], { type: 'application/xml' });
             const url = URL.createObjectURL(blob);
@@ -5941,6 +6244,11 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 console.log('🔍 Hash do repertório online:', hashOnline);
                 console.log('🔍 Hash do repertório salvo:', hashSalvo);
                 
+                if (envioAindaPublicando(hashOnline)) return; // o GitHub ainda está publicando o que este aparelho enviou
+                if (hashSalvo === hashOnline && !localStorage.getItem('repertorioBase')) {
+                    guardarBaseRepertorio(musicasOnline, setlistOnline, recadosOnline);
+                }
+
                 // Se não há hash salvo ou se o hash é diferente, mostrar alerta
                 if (!hashSalvo || hashSalvo !== hashOnline) {
                     console.log('🆕 Atualização disponível!');
@@ -6050,6 +6358,10 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 
                 if (musicasOnline.length === 0) {
                     throw new Error('Nenhuma música válida encontrada no repertório online');
+                }
+                if (envioAindaPublicando(calcularHash(musicasOnline, extrairSetlistDoXML(xmlDoc), extrairRecadosDoXML(xmlDoc)))) {
+                    alert('⏳ O GitHub ainda está publicando o repertório que você enviou.\n\nEste aparelho já está com a versão nova. Tente o Update de novo daqui a alguns minutos.');
+                    return;
                 }
                 
                 // Salvar dados online
@@ -6163,6 +6475,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 // Atualizar hash do repertório
                 const hashOnline = calcularHash(musicasOnline, setlistOnline, recadosOnline);
                 localStorage.setItem('repertorioHash', hashOnline);
+                guardarBaseRepertorio(musicasOnline, setlistOnline, recadosOnline);
                 
                 // Esconder alerta de atualização
                 document.getElementById('update-alert').style.display = 'none';
@@ -6297,7 +6610,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 const nomes = extrairSetlistDoXML(xmlDoc);
                 const recados = extrairRecadosDoXML(xmlDoc);
                 if (nomes.length === 0) {
-                    alert('ℹ️ O repertório online ainda não tem um setlist da banda.\n\nPara criar: monte o setlist, use "Exportar Backup" e suba o arquivo como repertorio.xml no GitHub.');
+                    alert('ℹ️ O repertório online ainda não tem um setlist da banda.\n\nPara criar: monte o setlist e toque em "Enviar repertório para a banda".');
                     return;
                 }
                 if (setlist.length > 0 && !confirm(`Trocar o seu setlist atual pelo setlist da banda (${nomes.length} músicas)?`)) return;
@@ -6495,8 +6808,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Use 💬 para deixar um recado antes da música (ex.: "troca para violão").
   O recado aparece no setlist, no topo da letra e no canto do modo palco
 • Use "Limpar Setlist" para remover todas as músicas
-• O setlist vai junto no "Exportar Backup". Suba esse arquivo como repertorio.xml
-  e a banda toda abre o mesmo show em "Carregar Setlist da Banda" (ou no Update)
+• Para a banda toda abrir o mesmo show: toque em "Enviar repertório para a banda"
+  e aceite enviar o setlist. Os outros abrem em "Carregar Setlist da Banda" (ou no Update)
 
 📥 PREPARAR PARA O SHOW:
 • Com internet, toque em "Preparar para o show"
@@ -6506,6 +6819,14 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • EXPORTAR: Gera arquivo XML universal
 • IMPORTAR: Carrega backup XML (arquivo ou URL)
 • Formatos suportados: Substituir, Adicionar, Mesclar
+
+📤 ENVIAR REPERTÓRIO PARA A BANDA:
+• Grava as músicas deste aparelho no repertório da banda (no GitHub)
+• Junta com o que os outros já enviaram: não apaga a música que outra pessoa mudou
+• Se a mesma música foi mudada aqui e por outra pessoa, o app pergunta qual vale
+• Também traz para este aparelho o que os outros enviaram
+• Precisa da chave do GitHub da banda, colada uma vez em "Cores e ajustes"
+• Quem edita: envie antes de fazer o Update, para não perder suas mudanças
 
 🔄 UPDATE DO REPERTÓRIO:
 • Busca atualizações do repertório online

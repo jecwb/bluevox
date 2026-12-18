@@ -2,7 +2,22 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.6.0 - 17/12/2026
+## v2.7.0 - 18/12/2026
+
+### Novo
+- **📤 Enviar repertório para a banda**: grava as músicas do aparelho direto no `repertorio.xml` do GitHub, e a banda recebe no aviso de update.
+  - Usa a chave do GitHub da banda, colada uma vez em **Cores e ajustes** e guardada só no aparelho. Sem a chave, o botão explica como colocar.
+  - Junta com o que já está na banda: mudanças de pessoas diferentes em músicas diferentes ficam todas. Se a mesma música mudou nos dois lados, pergunta qual vale.
+  - Pergunta antes de mandar o setlist do aparelho como setlist da banda.
+  - Mostra o resumo (novas, alteradas, apagadas) e só grava depois de confirmar. O nome de quem enviou vai para o histórico do GitHub.
+  - Também traz para o aparelho o que os outros enviaram.
+  - Logo depois de enviar, não mostra aviso de update falso enquanto o GitHub publica.
+- **ENVIAR-REPERTORIO.md**: passo a passo para criar a chave e usar o botão.
+
+### Corrigido
+- Exportar e enviar escapam corretamente letras com `]]>`.
+
+## v2.6.0 - 17/12/2026 (commit 099e89b)
 
 ### Novo
 - **Pedal USB**: a página entende controle de videogame e placa USB de botões de fliperama (por exemplo, ligada num Raspberry com pedais de pé).
