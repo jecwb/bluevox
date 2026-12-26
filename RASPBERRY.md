@@ -71,8 +71,17 @@ Reinicie (`sudo reboot`). A página abre sozinha em tela cheia.
 
 - Use pedais de pé do tipo **momentâneo** (só fica apertado enquanto o pé está em cima), também chamados de footswitch NA ou "normalmente aberto". Pedal com trava não serve.
 - Cada pedal tem dois fios: um vai no pino do botão na placa e o outro no terra (GND), no lugar onde iria um botão de fliperama.
-- Padrão da página: **botão 1 avança** (rola a letra e, no fim, mais um toque passa para a próxima) e **botão 2 volta**. Com a lista na tela, o pedal abre a música do setlist.
-- Dá para ensinar mais botões: próxima música direto, anterior direto e ligar ou desligar o scroll.
+- Padrão da página para 6 botões (desde a v2.8.0):
+  1. Rola a letra para baixo.
+  2. Rola a letra para cima.
+  3. Próxima música do setlist.
+  4. Música anterior.
+  5. Tamanho da letra: cada toque troca entre pequena, média e grande, e o aparelho guarda a escolha.
+  6. Volta para a lista do setlist.
+- Na lista, o 1 e o 2 escolhem a música (ela fica marcada) e o 3 abre.
+- A cada toque, o nome do que o botão fez aparece no alto da tela por cerca de 1 segundo.
+- O número de cada botão depende de onde o fio entrou na placa. Se a ordem não bater, use **Ensinar** em Cores e ajustes > Pedal USB.
+- Quem usa só 2 pedais pode ensinar as funções antigas, em "Outras funções": avançar (no fim da letra, mais um toque passa para a próxima), voltar e ligar ou desligar o scroll.
 
 ## 7. Conferir se a placa é controle ou teclado
 

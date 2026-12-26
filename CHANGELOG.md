@@ -2,7 +2,26 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.7.0 - 18/12/2026
+## v2.8.0 - 26/12/2026
+
+### Novo
+- **Interface de 6 botões (pedal USB)**, com este padrão:
+  1. Rola a letra para baixo.
+  2. Rola a letra para cima.
+  3. Próxima música do setlist.
+  4. Música anterior.
+  5. Tamanho da letra: pequena, média e grande, guardado no aparelho.
+  6. Volta para a lista do setlist.
+- Na lista, o 1 e o 2 escolhem a música (fica marcada) e o 3 abre.
+- O nome do que cada toque fez aparece no alto da tela por cerca de 1 segundo.
+- Em **Cores e ajustes > Pedal USB**, os 6 aparecem primeiro e as funções antigas ficam em "Outras funções". O **Ensinar** continua trocando qualquer botão.
+
+### Mudou
+- Quem estava com o padrão antigo (botão 1 avança, botão 2 volta) passa sozinho para o padrão novo. Quem tinha ensinado botões fica como estava.
+- Com 2 pedais e sem botão de "próxima", qualquer toque na lista ainda abre a música, como antes.
+- RASPBERRY.md e a ajuda explicam os 6 botões.
+
+## v2.7.0 - 18/12/2026 (commit 782f6eb)
 
 ### Novo
 - **📤 Enviar repertório para a banda**: grava as músicas do aparelho direto no `repertorio.xml` do GitHub, e a banda recebe no aviso de update.

@@ -1977,6 +1977,10 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
 .pedal-usb-linha .atual{min-width:90px;font-weight:700;color:var(--cor-primaria);font-size:14px}
 .pedal-usb-linha button{padding:8px 12px;border-radius:10px;border:1px solid var(--cor-primaria);background:transparent;color:var(--cor-primaria);font-size:14px;cursor:pointer}
 .pedal-usb-linha button.aprendendo{background:var(--cor-destaque);color:#000;border-color:var(--cor-destaque)}
+.pedal-usb-sub{font-size:12px;color:var(--cor-secundaria);margin:12px 0 2px;text-transform:uppercase;letter-spacing:.5px}
+/* ===== v2.8.0: interface de 6 botões ===== */
+.aviso-botao{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:rgba(0,0,0,.92);color:#fff;border:2px solid var(--cor-primaria);padding:12px 20px;border-radius:14px;z-index:3200;font-size:20px;font-weight:700;pointer-events:none;max-width:90vw;text-align:center;display:none}
+.setlist-item.selecionado-pedal{outline:3px solid var(--cor-destaque);outline-offset:2px;background:color-mix(in srgb,var(--cor-destaque) 18%,transparent)}
     </style>
 </head>
 <body>
@@ -2221,7 +2225,7 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.7.0 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.8.0 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2906,14 +2910,24 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         // ===== PEDAL USB: CONTROLE, PLACA DE FLIPERAMA OU TECLA ESCOLHIDA (v2.6.0) =====
         // Placas USB de botões de fliperama aparecem como controle de videogame (gamepad).
         // O navegador só avisa do controle depois do primeiro aperto, e a leitura é feita algumas vezes por segundo.
+        // v2.8.0: os 6 botões da interface vêm primeiro; as outras funções ficam para quem quiser ensinar
         const ACOES_PEDAL = [
+            ['descer', '1. ⬇️ Rolar a letra para baixo (na lista: desce a escolha)'],
+            ['subir', '2. ⬆️ Rolar a letra para cima (na lista: sobe a escolha)'],
+            ['proxima', '3. ⏭️ Próxima música (na lista: abre a escolhida)'],
+            ['anterior', '4. ⏮️ Música anterior'],
+            ['letra', '5. 🔠 Tamanho da letra: pequena, média, grande'],
+            ['home', '6. 🏠 Voltar para a lista'],
             ['avancar', '▶ Avançar: rola a letra e, no fim, vai para a próxima'],
             ['voltar', '◀ Voltar: rola para cima e, no início, volta uma'],
-            ['proxima', '⏭️ Próxima música direto'],
-            ['anterior', '⏮️ Música anterior direto'],
             ['scroll', '📜 Liga e desliga o scroll automático']
         ];
-        const CONTROLES_PADRAO = { avancar: { tipo: 'botao', n: 0 }, voltar: { tipo: 'botao', n: 1 } };
+        const ACOES_PRINCIPAIS = 6;
+        const CONTROLES_PADRAO = {
+            descer: { tipo: 'botao', n: 0 }, subir: { tipo: 'botao', n: 1 }, proxima: { tipo: 'botao', n: 2 },
+            anterior: { tipo: 'botao', n: 3 }, letra: { tipo: 'botao', n: 4 }, home: { tipo: 'botao', n: 5 }
+        };
+        // Quem ficou com o padrão da v2.6.0 (botão 1 avança, 2 volta) passa sozinho para o padrão novo
         let controlesPedal = lerControlesPedal();
         let aprendendoAcao = null;
         let estadoControles = {};
@@ -2925,7 +2939,13 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         function lerControlesPedal() {
             try {
                 const c = JSON.parse(localStorage.getItem('controlesPedal') || 'null');
-                if (c && typeof c === 'object' && !Array.isArray(c)) return c;
+                if (c && typeof c === 'object' && !Array.isArray(c)) {
+                    if (Object.keys(c).length === 2 && chaveControle(c.avancar) === 'b0' && chaveControle(c.voltar) === 'b1') {
+                        localStorage.removeItem('controlesPedal');
+                        return JSON.parse(JSON.stringify(CONTROLES_PADRAO));
+                    }
+                    return c;
+                }
             } catch (e) {}
             return JSON.parse(JSON.stringify(CONTROLES_PADRAO));
         }
@@ -2961,22 +2981,146 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             return Array.from(document.querySelectorAll('.modal')).some(m => m.id !== 'music-modal' && m.style.display === 'block');
         }
 
+        // ===== v2.8.0: aviso do botão, tamanho da letra e escolha na lista =====
+        function mostrarAvisoBotao(texto) {
+            let aviso = document.getElementById('aviso-botao');
+            if (!aviso) {
+                aviso = document.createElement('div');
+                aviso.id = 'aviso-botao';
+                aviso.className = 'aviso-botao';
+                aviso.setAttribute('role', 'status');
+                document.body.appendChild(aviso);
+            }
+            aviso.textContent = texto;
+            aviso.style.display = 'block';
+            clearTimeout(aviso._t);
+            aviso._t = setTimeout(() => { aviso.style.display = 'none'; }, 1100);
+        }
+
+        const TAMANHOS_LETRA = [['pequena', 0.8], ['média', 1], ['grande', 1.35]];
+        function nivelTamanhoLetra() {
+            const n = parseInt(localStorage.getItem('tamanhoLetraBotao'));
+            return n >= 0 && n < TAMANHOS_LETRA.length ? n : 1;
+        }
+        function tamanhoBaseDaLetra() {
+            if (modoPalco) return tamanhoFontePalco();
+            return modoVisualizacaoAtual === 'paisagem' ? 22 : 14;
+        }
+        // Aplica a escolha do botão 5 por cima do tamanho normal do modo atual (média = como sempre foi)
+        function aplicarTamanhoLetraBotao() {
+            const el = document.getElementById('lyrics-content');
+            if (!el) return;
+            const fator = TAMANHOS_LETRA[nivelTamanhoLetra()][1];
+            if (fator === 1) return;
+            const tamanho = Math.round(tamanhoBaseDaLetra() * fator);
+            el.style.fontSize = tamanho + 'px';
+            tamanhoFonteBase = tamanho;
+        }
+        function trocarTamanhoLetra() {
+            const n = (nivelTamanhoLetra() + 1) % TAMANHOS_LETRA.length;
+            localStorage.setItem('tamanhoLetraBotao', String(n));
+            const el = document.getElementById('lyrics-content');
+            if (el && document.getElementById('music-modal').style.display === 'block') {
+                const tamanho = Math.round(tamanhoBaseDaLetra() * TAMANHOS_LETRA[n][1]);
+                el.style.fontSize = tamanho + 'px';
+                tamanhoFonteBase = tamanho;
+            }
+            return 'Letra ' + TAMANHOS_LETRA[n][0];
+        }
+
+        // Só rola. No fim (ou no início), avisa que o 3 (ou o 4) troca de música
+        function rolarLetra(direcao) {
+            const body = corpoDaLetra();
+            if (!body) return '';
+            const max = Math.max(0, body.scrollHeight - body.clientHeight);
+            const naPonta = direcao > 0 ? body.scrollTop >= max - 4 : body.scrollTop <= 4;
+            if (naPonta) return direcao > 0 ? 'Fim da letra' : 'Início da letra';
+            const passo = Math.max(60, body.clientHeight * 0.6);
+            rolarPara(body, Math.min(max, Math.max(0, body.scrollTop + direcao * passo)));
+            return direcao > 0 ? 'Rolar para baixo' : 'Rolar para cima';
+        }
+
+        // Escolha feita pelos botões na lista do setlist (-1 = nenhuma)
+        let selecaoLista = -1;
+        function marcarSelecaoLista() {
+            const itens = document.querySelectorAll('#setlist-musicas .setlist-item');
+            itens.forEach((el, i) => el.classList.toggle('selecionado-pedal', i === selecaoLista));
+            const el = itens[selecaoLista];
+            if (el && typeof el.scrollIntoView === 'function') {
+                try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); }
+            }
+        }
+        function limparSelecaoLista() {
+            selecaoLista = -1;
+            document.querySelectorAll('#setlist-musicas .setlist-item.selecionado-pedal').forEach(el => el.classList.remove('selecionado-pedal'));
+        }
+        function posicaoInicialDaLista() {
+            return indiceMusicaAtual >= 0 && indiceMusicaAtual < setlist.length ? indiceMusicaAtual : 0;
+        }
+        function moverSelecaoLista(direcao) {
+            if (selecaoLista < 0 || selecaoLista >= setlist.length) selecaoLista = posicaoInicialDaLista();
+            else selecaoLista = Math.min(setlist.length - 1, Math.max(0, selecaoLista + direcao));
+            marcarSelecaoLista();
+            return `${selecaoLista + 1}. ${nomeNoSetlist(selecaoLista)}`;
+        }
+
+        function voltarParaLista() {
+            fecharModal();
+            const lista = document.getElementById('setlist-container');
+            if (setlist.length && lista) {
+                selecaoLista = posicaoInicialDaLista();
+                marcarSelecaoLista();
+            } else {
+                window.scrollTo(0, 0);
+            }
+        }
+
+        // Com a lista na tela
+        function acaoNaLista(acao) {
+            if (outraJanelaAberta()) return;
+            if (acao === 'letra') { mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); return; }
+            if (!setlist.length) { mostrarAvisoBotao('Setlist vazio'); return; }
+            // Quem só tem os 2 pedais antigos (sem botão de abrir) continua abrindo a música com qualquer toque
+            const temBotaoAbrir = !!controlesPedal.proxima;
+            if (!temBotaoAbrir && acao !== 'scroll') {
+                const pos = selecaoLista >= 0 && selecaoLista < setlist.length ? selecaoLista : posicaoInicialDaLista();
+                limparSelecaoLista();
+                abrirMusicaSetlist(setlist[pos], pos);
+                return;
+            }
+            if (acao === 'descer' || acao === 'avancar') mostrarAvisoBotao('⬇️ ' + moverSelecaoLista(1));
+            else if (acao === 'subir' || acao === 'voltar') mostrarAvisoBotao('⬆️ ' + moverSelecaoLista(-1));
+            else if (acao === 'proxima') {
+                const pos = selecaoLista >= 0 && selecaoLista < setlist.length ? selecaoLista : posicaoInicialDaLista();
+                mostrarAvisoBotao('▶️ ' + nomeNoSetlist(pos));
+                limparSelecaoLista();
+                abrirMusicaSetlist(setlist[pos], pos);
+            }
+            else if (acao === 'home') mostrarAvisoBotao('🏠 ' + moverSelecaoLista(0));
+            else mostrarAvisoBotao('Na lista: 1 e 2 escolhem, 3 abre');
+        }
+
         function executarAcaoPedal(acao, repetido) {
             if (document.getElementById('config-modal').style.display === 'block') return; // testando o pedal nos ajustes
             const musicaAberta = document.getElementById('music-modal').style.display === 'block';
             if (!musicaAberta) {
-                // Com a lista na tela (como no Raspberry ao ligar), o pedal abre a música do setlist
-                if (outraJanelaAberta() || repetido || !setlist.length || acao === 'scroll') return;
-                const pos = indiceMusicaAtual >= 0 && indiceMusicaAtual < setlist.length ? indiceMusicaAtual : 0;
-                abrirMusicaSetlist(setlist[pos], pos);
+                if (repetido) return;
+                acaoNaLista(acao);
                 return;
             }
-            if (acao === 'avancar') pedal(1, repetido);
-            else if (acao === 'voltar') pedal(-1, repetido);
+            if (acao === 'avancar') { mostrarAvisoBotao('▶ Avançar'); pedal(1, repetido); }
+            else if (acao === 'voltar') { mostrarAvisoBotao('◀ Voltar'); pedal(-1, repetido); }
+            else if (acao === 'descer') mostrarAvisoBotao('⬇️ ' + rolarLetra(1));
+            else if (acao === 'subir') mostrarAvisoBotao('⬆️ ' + rolarLetra(-1));
             else if (repetido) return;
-            else if (acao === 'proxima') { if (setlist.length) proximaMusica(); else mostrarAvisoPedal('Setlist vazio'); }
-            else if (acao === 'anterior') { if (setlist.length) musicaAnterior(); else mostrarAvisoPedal('Setlist vazio'); }
-            else if (acao === 'scroll') toggleAutoScroll();
+            else if (acao === 'proxima' || acao === 'anterior') {
+                if (!setlist.length) { mostrarAvisoBotao('Setlist vazio'); return; }
+                if (acao === 'proxima') proximaMusica(); else musicaAnterior();
+                mostrarAvisoBotao((acao === 'proxima' ? '⏭️ ' : '⏮️ ') + nomeNoSetlist(indiceMusicaAtual));
+            }
+            else if (acao === 'letra') mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra());
+            else if (acao === 'home') { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); }
+            else if (acao === 'scroll') { toggleAutoScroll(); mostrarAvisoBotao(autoScrollAtivo ? '📜 Scroll ligado' : '📜 Scroll desligado'); }
         }
 
         // Um controle foi apertado. Devolve true se fez alguma coisa.
@@ -3093,7 +3237,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 : '🎮 Nenhum controle ainda. Aperte o pedal uma vez para o app encontrar.') +
                 (ultimoControle ? `<br>Último apertado: <b>${escaparHTML(ultimoControle)}</b>` : '') +
                 '<br>Para mudar, toque em Ensinar e aperte o pedal (ou a tecla).';
-            lista.innerHTML = ACOES_PEDAL.map(([acao, rotulo]) => `
+            lista.innerHTML = ACOES_PEDAL.map(([acao, rotulo], i) => (i === ACOES_PRINCIPAIS ? '<div class="pedal-usb-sub">Outras funções (opcional)</div>' : '') + `
                 <div class="pedal-usb-linha">
                     <span class="acao">${rotulo}</span>
                     <span class="atual">${escaparHTML(nomeControle(controlesPedal[acao]))}</span>
@@ -3112,6 +3256,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             if (!el) return;
             el.style.fontSize = tamanhoFontePalco() + 'px';
             tamanhoFonteBase = tamanhoFontePalco();
+            aplicarTamanhoLetraBotao();
         }
 
         function toggleModoPalco() {
@@ -5544,6 +5689,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     tamanhoFonteBase = 14;
                 }
                 if (modoPalco) aplicarFontePalco();
+                aplicarTamanhoLetraBotao();
             }, 100);
             aplicarModoPalco(false);
             
@@ -5634,6 +5780,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 lyricsContent.style.fontSize = '14px';
                 tamanhoFonteBase = 14;
             }
+            aplicarTamanhoLetraBotao();
             
             localStorage.setItem('modoVisualizacao', modoVisualizacaoAtual);
         }
@@ -6545,7 +6692,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             setlistElement.innerHTML = setlist.map((index, posicao) => {
                 const musica = musicas[index];
                 return `
-                    <div class="setlist-item ${posicao === indiceMusicaAtual ? 'active' : ''}" 
+                    <div class="setlist-item ${posicao === indiceMusicaAtual ? 'active' : ''}${posicao === selecaoLista ? ' selecionado-pedal' : ''}" 
                          onclick="abrirMusicaSetlist(${index}, ${posicao})">
                         <div class="setlist-pos">${posicao + 1}</div>
                         <div class="setlist-name">${musica.nome}${recadoDaMusica(musica.nome) ? `<div class="setlist-recado">💬 ${escaparHTML(recadoDaMusica(musica.nome))}</div>` : ''}</div>
@@ -6627,6 +6774,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         function abrirMusicaSetlist(index, posicao) {
+            selecaoLista = -1;
             indiceMusicaAtual = posicao;
             abrirMusica(index);
             exibirSetlist();
@@ -6775,8 +6923,9 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Espaço = liga e desliga o scroll automático
 
 🎮 PEDAL USB (Raspberry, placa de fliperama ou controle):
-• Padrão: botão 1 avança e botão 2 volta, igual ao pedal acima
-• Com a lista na tela, o pedal abre a música do setlist
+• Padrão dos 6 botões: 1 rola para baixo, 2 rola para cima, 3 próxima música, 4 música anterior, 5 tamanho da letra (pequena, média, grande), 6 volta para a lista
+• Na lista: 1 e 2 escolhem a música do setlist e 3 abre
+• A cada toque, o nome do que o botão fez aparece no alto da tela
 • Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê
 • Também dá para ensinar uma tecla, se a placa funcionar como teclado
 
