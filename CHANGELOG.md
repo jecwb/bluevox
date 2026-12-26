@@ -2,7 +2,20 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.8.0 - 26/12/2026
+## v2.9.0 - 26/12/2026
+
+### Novo
+- **Monitor grande em pé** (como o do Raspberry, 1080 x 1920): a página percebe sozinha.
+  - A letra ocupa a largura toda e começa em 36 px (no celular continua 14 px).
+  - O botão 5 troca entre pequena, média e grande (29, 36 e 49 px). No modo palco, a letra média fica em 40 px.
+  - O aviso dos botões aparece grande no alto da tela, e a lista do setlist fica maior, com a escolhida bem marcada.
+  - Se a tela girar com a música aberta, a letra volta ao tamanho certo da nova posição.
+- **RASPBERRY.md**: passo 5 novo, para girar a tela pelo menu (Screen Configuration ou Control Centre > Screens) ou pelo arquivo que abre a página (`GIRO=90`), que gira toda vez ao ligar, no Wayland ou no X11.
+
+### Mudou
+- Celular, tablet pequeno e monitor deitado ficam como estavam.
+
+## v2.8.0 - 26/12/2026 (commit 5f37554)
 
 ### Novo
 - **Interface de 6 botões (pedal USB)**, com este padrão:

@@ -1981,6 +1981,16 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
 /* ===== v2.8.0: interface de 6 botões ===== */
 .aviso-botao{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:rgba(0,0,0,.92);color:#fff;border:2px solid var(--cor-primaria);padding:12px 20px;border-radius:14px;z-index:3200;font-size:20px;font-weight:700;pointer-events:none;max-width:90vw;text-align:center;display:none}
 .setlist-item.selecionado-pedal{outline:3px solid var(--cor-destaque);outline-offset:2px;background:color-mix(in srgb,var(--cor-destaque) 18%,transparent)}
+/* ===== v2.9.0: monitor grande em pé (Raspberry) ===== */
+html.tela-em-pe .lyrics-content{max-width:none;padding:24px 28px 180px}
+html.tela-em-pe .modal-header h2{font-size:1.6rem}
+html.tela-em-pe .aviso-botao{font-size:46px;padding:22px 44px;top:40px;border-width:4px;border-radius:22px}
+html.tela-em-pe .aviso-pedal{font-size:30px;bottom:140px;padding:16px 28px}
+html.tela-em-pe .setlist-item{padding:18px 16px;margin-bottom:10px}
+html.tela-em-pe .setlist-pos{font-size:30px;min-width:60px}
+html.tela-em-pe .setlist-name{font-size:30px}
+html.tela-em-pe .setlist-bpm,html.tela-em-pe .setlist-recado{font-size:20px}
+html.tela-em-pe .setlist-item.selecionado-pedal{outline-width:6px;outline-offset:3px}
     </style>
 </head>
 <body>
@@ -2225,7 +2235,7 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.8.0 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.9.0 - By Jeferson</span>
         </div>
     </footer>
 
@@ -3004,7 +3014,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
         function tamanhoBaseDaLetra() {
             if (modoPalco) return tamanhoFontePalco();
-            return modoVisualizacaoAtual === 'paisagem' ? 22 : 14;
+            return modoVisualizacaoAtual === 'paisagem' ? 22 : fonteRetrato();
         }
         // Aplica a escolha do botão 5 por cima do tamanho normal do modo atual (média = como sempre foi)
         function aplicarTamanhoLetraBotao() {
@@ -3249,7 +3259,35 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         setTimeout(() => { if (navigator.getGamepads) lerControles(); if (leituraControles === null && navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(Boolean)) iniciarLeituraControles(); }, 500);
 
         // ===== MODO PALCO =====
-        function tamanhoFontePalco() { return modoVisualizacaoAtual === 'paisagem' ? 30 : 24; }
+        // v2.9.0: monitor grande em pé (como o do Raspberry, 1080 x 1920) ganha letra maior e na largura toda.
+        // Celular e tablet pequeno ficam como estavam.
+        function telaGrandeEmPe() { return window.innerHeight > window.innerWidth && window.innerWidth >= 900; }
+        function fonteRetrato() { return telaGrandeEmPe() ? Math.round(Math.min(48, Math.max(26, window.innerWidth / 30))) : 14; }
+        function tamanhoFontePalco() {
+            if (telaGrandeEmPe() && modoVisualizacaoAtual !== 'paisagem') return fonteRetrato() + 4;
+            return modoVisualizacaoAtual === 'paisagem' ? 30 : 24;
+        }
+        let estavaEmPe = null;
+        function conferirTelaEmPe() {
+            const emPe = telaGrandeEmPe();
+            if (emPe === estavaEmPe) return;
+            const mudou = estavaEmPe !== null;
+            estavaEmPe = emPe;
+            document.documentElement.classList.toggle('tela-em-pe', emPe);
+            // Tela girou com a música aberta: volta ao tamanho certo para a nova tela
+            const el = document.getElementById('lyrics-content');
+            const modal = document.getElementById('music-modal');
+            if (mudou && el && modal && modal.style.display === 'block') {
+                if (modoPalco) aplicarFontePalco();
+                else {
+                    el.style.fontSize = tamanhoBaseDaLetra() + 'px';
+                    tamanhoFonteBase = tamanhoBaseDaLetra();
+                    aplicarTamanhoLetraBotao();
+                }
+            }
+        }
+        window.addEventListener('resize', conferirTelaEmPe);
+        setTimeout(conferirTelaEmPe, 0);
 
         function aplicarFontePalco() {
             const el = document.getElementById('lyrics-content');
@@ -4349,8 +4387,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     elemento.style.fontSize = '22px'; // TAMANHO REDUZIDO PARA INICIAR MENOR
                     tamanhoFonteBase = 22;
                 } else {
-                    elemento.style.fontSize = '14px'; // ALTERADO: de 16px para 14px
-                    tamanhoFonteBase = 14;
+                    elemento.style.fontSize = fonteRetrato() + 'px';
+                    tamanhoFonteBase = fonteRetrato();
                 }
             } else {
                 const novoTamanho = Math.max(10, Math.min(40, tamanhoAtual + mudanca));
@@ -5685,8 +5723,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     document.getElementById('lyrics-content').style.fontSize = '22px'; // TAMANHO REDUZIDO
                     tamanhoFonteBase = 22;
                 } else {
-                    document.getElementById('lyrics-content').style.fontSize = '14px'; // ALTERADO: de 16px para 14px
-                    tamanhoFonteBase = 14;
+                    document.getElementById('lyrics-content').style.fontSize = fonteRetrato() + 'px';
+                    tamanhoFonteBase = fonteRetrato();
                 }
                 if (modoPalco) aplicarFontePalco();
                 aplicarTamanhoLetraBotao();
@@ -5777,8 +5815,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 botao.classList.remove('active');
                 botao.innerHTML = '🔄 Paisagem';
                 // Ajustar fonte para modo retrato - ALTERADO: de 16px para 14px
-                lyricsContent.style.fontSize = '14px';
-                tamanhoFonteBase = 14;
+                lyricsContent.style.fontSize = fonteRetrato() + 'px';
+                tamanhoFonteBase = fonteRetrato();
             }
             aplicarTamanhoLetraBotao();
             
@@ -5801,8 +5839,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 botao.classList.remove('active');
                 botao.innerHTML = '🔄 Paisagem';
                 // Ajustar fonte para modo retrato - ALTERADO: de 16px para 14px
-                lyricsContent.style.fontSize = '14px';
-                tamanhoFonteBase = 14;
+                lyricsContent.style.fontSize = fonteRetrato() + 'px';
+                tamanhoFonteBase = fonteRetrato();
             }
         }
 
@@ -6926,6 +6964,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Padrão dos 6 botões: 1 rola para baixo, 2 rola para cima, 3 próxima música, 4 música anterior, 5 tamanho da letra (pequena, média, grande), 6 volta para a lista
 • Na lista: 1 e 2 escolhem a música do setlist e 3 abre
 • A cada toque, o nome do que o botão fez aparece no alto da tela
+• Monitor grande em pé (como no Raspberry): a letra fica maior e na largura toda, sozinha. O passo de girar a tela está no RASPBERRY.md
 • Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê
 • Também dá para ensinar uma tecla, se a placa funcionar como teclado
 

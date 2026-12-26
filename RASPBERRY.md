@@ -26,7 +26,7 @@ A saída de fone do Raspberry tem chiado. Use uma destas:
 - **HDMI:** se o monitor tem caixa de som ou saída de áudio.
 - **Placa de som USB:** uma placa simples já resolve, e dá para ligar na mesa de som.
 
-Para escolher, clique com o botão direito no ícone de som, no canto de cima da tela, e escolha a saída (HDMI ou o nome da placa USB). Faça isso antes do passo 5, porque depois a barra some.
+Para escolher, clique com o botão direito no ícone de som, no canto de cima da tela, e escolha a saída (HDMI ou o nome da placa USB). Faça isso antes do passo 6, porque depois a barra some.
 
 ## 4. Tela sem apagar
 
@@ -38,7 +38,33 @@ sudo raspi-config nonint do_blanking 1
 
 (Ou pelo menu: **Preferências > Raspberry Pi Configuration > Display > Screen Blanking** desligado.)
 
-## 5. Abrir em tela cheia ao ligar
+## 5. Monitor em pé (vertical)
+
+A página percebe sozinha o monitor em pé (desde a v2.9.0). A letra ocupa a largura toda, fica bem maior e o aviso dos botões aparece grande no alto. No celular nada muda.
+
+Desde o fim de 2024, o Raspberry Pi OS usa Wayland (labwc) em todos os modelos, o Pi 3 também. Pelo menu fica assim:
+
+1. Coloque o monitor em pé.
+2. Abra o menu do Raspberry (a framboesa no canto de cima) e entre em **Preferências > Screen Configuration**. No sistema mais novo (Trixie), o caminho é **Preferências > Control Centre > Screens**.
+3. Clique com o botão direito no retângulo do monitor (aparece como HDMI-A-1) e escolha **Orientation**.
+4. Marque **Left** ou **Right**, conforme o lado do monitor que ficou para cima.
+5. Clique em **Apply** e depois em **OK** para manter.
+6. Reinicie (`sudo reboot`) e confira se a tela continua em pé.
+
+Se depois de reiniciar a tela voltar deitada, deixe o próprio arquivo que abre a página girar a tela. Ele gira toda vez, antes de abrir o Chromium, tanto no Wayland quanto no modo antigo (X11):
+
+1. Faça o passo 6. Se você já tinha feito antes de 26/12/2026, rode os comandos dele de novo, porque o arquivo ganhou a parte do giro.
+2. No Terminal, rode:
+
+```
+sed -i 's/^GIRO=.*/GIRO=90/' ~/bluevox.sh
+```
+
+3. Reinicie (`sudo reboot`). Se a letra ficar de cabeça para baixo, rode o mesmo comando trocando 90 por 270 e reinicie de novo.
+
+Para o arquivo não mexer mais na tela, use `GIRO=0` no mesmo comando. Pode usar o menu e o arquivo juntos: o giro não soma, porque 90 é sempre a mesma posição.
+
+## 6. Abrir em tela cheia ao ligar
 
 No Terminal, rode estes comandos (pode copiar e colar tudo de uma vez):
 
@@ -46,6 +72,19 @@ No Terminal, rode estes comandos (pode copiar e colar tudo de uma vez):
 cat > ~/bluevox.sh <<'FIM'
 #!/bin/sh
 sleep 8
+# Monitor em pé (passo 5): 90 ou 270. Com 0, a tela fica como estiver.
+GIRO=0
+if [ "$GIRO" != "0" ]; then
+  if [ "$XDG_SESSION_TYPE" = "wayland" ]; then
+    SAIDA=$(wlr-randr | awk '/^[A-Za-z]/{print $1; exit}')
+    wlr-randr --output "$SAIDA" --transform "$GIRO"
+  else
+    if [ "$GIRO" = "90" ]; then R=left; else R=right; fi
+    SAIDA=$(xrandr | awk '/ connected/{print $1; exit}')
+    xrandr --output "$SAIDA" --rotate "$R"
+  fi
+  sleep 1
+fi
 NAV=$(command -v chromium-browser || command -v chromium)
 exec "$NAV" --kiosk --noerrdialogs --disable-infobars --no-first-run \
   --disable-session-crashed-bubble --autoplay-policy=no-user-gesture-required \
@@ -67,7 +106,7 @@ Reinicie (`sudo reboot`). A página abre sozinha em tela cheia.
 - Para voltar ao normal (sem abrir sozinho): apague o arquivo `~/.config/autostart/bluevox.desktop`.
 - A opção `--autoplay-policy=no-user-gesture-required` deixa o VS tocar quando você usa só o pedal, sem tocar na tela.
 
-## 6. O pedal
+## 7. O pedal
 
 - Use pedais de pé do tipo **momentâneo** (só fica apertado enquanto o pé está em cima), também chamados de footswitch NA ou "normalmente aberto". Pedal com trava não serve.
 - Cada pedal tem dois fios: um vai no pino do botão na placa e o outro no terra (GND), no lugar onde iria um botão de fliperama.
@@ -83,7 +122,7 @@ Reinicie (`sudo reboot`). A página abre sozinha em tela cheia.
 - O número de cada botão depende de onde o fio entrou na placa. Se a ordem não bater, use **Ensinar** em Cores e ajustes > Pedal USB.
 - Quem usa só 2 pedais pode ensinar as funções antigas, em "Outras funções": avançar (no fim da letra, mais um toque passa para a próxima), voltar e ligar ou desligar o scroll.
 
-## 7. Conferir se a placa é controle ou teclado
+## 8. Conferir se a placa é controle ou teclado
 
 No Terminal:
 
