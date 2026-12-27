@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Controle remoto do Repertório BlueVox (v2.12.0)
+Controle remoto do Repertório BlueVox (v2.13.0)
 
 Roda no PC que mostra a página do BlueVox (Linux com X11, como o Linux Mint MATE).
 O celular abre http://IP-DO-PC:8080 no navegador e vira um controle de TV:
 direcional com CIMA, OK e BAIXO, letra menor e maior nos lados,
-mais os botões SAIR e AUTO ROLAGEM, e uma barra para arrastar e pular na letra.
+mais os botões SAIR e AUTO ROLAGEM, uma barra para arrastar e pular na letra
+e, do outro lado, micro botões de metrônomo, VS e baquetas (o som sai do PC).
 Cada toque vira uma tecla na página, com o xdotool, igual ao KDE Connect.
 
-Só estas 7 teclas podem ser apertadas. Nada que o celular mandar vira outro comando.
+Só estas 10 teclas podem ser apertadas. Nada que o celular mandar vira outro comando.
 A barra manda só um número de 0 a 100, que vira as teclas P e 3 dígitos (P047 = 47%).
 Usa só o Python 3 que já vem no sistema. Passo a passo em CONTROLE-REMOTO.md.
 """
@@ -24,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 from urllib.parse import parse_qs
 
-VERSAO = "2.12.0"
+VERSAO = "2.13.0"
 PORTA = 8080
 
 # botão do celular -> tecla do xdotool (lista fechada)
@@ -36,6 +37,9 @@ TECLAS = {
     "rolagem": "space",
     "menor": "d",  # letra menor (D de diminuir; v2.11.4 trocou o − do teclado numérico)
     "maior": "a",  # letra maior (A de aumentar; v2.11.4 trocou o + do teclado numérico)
+    "metronomo": "m",  # v2.13.0: metrônomo no BPM da música
+    "vs": "v",         # v2.13.0: toca ou para o VS
+    "baquetas": "b",   # v2.13.0: contagem de 4 baquetas no BPM da música
 }
 
 PAGINA = r"""<!DOCTYPE html>
@@ -78,6 +82,12 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
 #sair { background: #dc2626; }
 #rolagem { background: #d97706; }
 .redondo svg { width: 56%; height: 56%; margin: 22% auto 0; }
+#micro { position: absolute; border-radius: 22px; background: #111827; box-shadow: 0 0 0 3px #1f2937 inset; }
+.mini { border-radius: 16px; box-shadow: 0 3px 0 rgba(0,0,0,.55), 0 0 0 2px #0b1220; }
+.mini svg { width: 66%; height: 66%; margin: 17% auto 0; }
+#metronomo { background: #0891b2; }
+#vs { background: #16a34a; }
+#baquetas { background: #db2777; }
 #barra { position: absolute; border-radius: 22px; background: #111827;
   box-shadow: 0 0 0 3px #1f2937 inset; }
 #trilho { position: absolute; left: 50%; width: 6px; margin-left: -3px; top: 34px; bottom: 34px;
@@ -129,6 +139,29 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
     <path d="M14 16 L18 20 L22 16"/>
   </svg>
 </button>
+<div id="micro"></div>
+<button class="b mini" id="metronomo" data-k="metronomo" aria-label="Metronomo">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 3 H15 L19 21 H5 Z"/>
+    <path d="M12 17 L17 6"/>
+    <path d="M7 16 H17"/>
+  </svg>
+</button>
+<button class="b mini" id="vs" data-k="vs" aria-label="VS">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 16 V12 C4 7.6 7.6 4 12 4 C16.4 4 20 7.6 20 12 V16"/>
+    <path d="M4 14 H7 V20 H5 C4.4 20 4 19.6 4 19 Z"/>
+    <path d="M20 14 H17 V20 H19 C19.6 20 20 19.6 20 19 Z"/>
+  </svg>
+</button>
+<button class="b mini" id="baquetas" data-k="baquetas" aria-label="Baquetas">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 5 L19 20"/>
+    <path d="M19 5 L5 20"/>
+    <circle cx="4.5" cy="4.5" r="1.6" fill="#ffffff"/>
+    <circle cx="19.5" cy="4.5" r="1.6" fill="#ffffff"/>
+  </svg>
+</button>
 <div id="barra" aria-label="Arraste para pular na letra">
   <div class="ponta" id="ponta-ini">IN&Iacute;CIO</div>
   <div id="trilho"></div>
@@ -152,8 +185,9 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
     var A = window.innerHeight || document.documentElement.clientHeight;
     var m = 8;
     var bw = Math.max(54, Math.round(L * 0.17));       // barra na direita
-    var area = L - bw - 3 * m;                          // espaco do direcional e dos botoes
-    var cx = m + area / 2;
+    var sw = Math.min(72, Math.max(46, Math.round(L * 0.14))); // micro botoes na esquerda
+    var area = L - bw - sw - 4 * m;                     // espaco do direcional e dos botoes
+    var cx = 2 * m + sw + area / 2;
     var d = Math.min(area * 0.98, A * 0.56);
     var topo = 40 + Math.max(0, (A * 0.62 - d - 40) / 2);
     px(document.getElementById('dpad'), cx - d / 2, topo, d, d);
@@ -167,6 +201,13 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
     px(document.getElementById('leg-rolagem'), xr - 20, y + r + 8, r + 40, 20);
     var barraTopo = 40, barraFim = Math.min(A - m, y + r + 30);
     px(barra, L - bw - m, barraTopo, bw, barraFim - barraTopo);
+    // micro botoes: metronomo, VS e baquetas, um embaixo do outro
+    var alt = barraFim - barraTopo;
+    px(document.getElementById('micro'), m, barraTopo, sw, alt);
+    var s = Math.min(sw - 8, Math.round((alt - 16) / 3.6));
+    var folga = (alt - 3 * s) / 4;
+    var ids = ['metronomo', 'vs', 'baquetas'];
+    for (var j = 0; j < 3; j++) px(document.getElementById(ids[j]), m + (sw - s) / 2, barraTopo + folga + j * (s + folga), s, s);
     alturaPino = Math.round(Math.max(40, bw * 0.75));
     pino.style.height = alturaPino + 'px';
     pino.style.lineHeight = alturaPino + 'px';

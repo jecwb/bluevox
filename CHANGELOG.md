@@ -2,7 +2,21 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.12.0 - 27/12/2026
+## v2.13.0 - 27/12/2026
+
+### Novo
+- **Micro botões no controle do celular**, à esquerda do direcional, só com símbolos:
+  - **Metrônomo**: liga e desliga no BPM da música aberta.
+  - **VS**: toca o VS da música (com a contagem de 5 de sempre) e para.
+  - **Baquetas**: contagem de entrada de 4 batidas no BPM da música, com som de baqueta. Tocar de novo cancela.
+- Na página, as teclas M (metrônomo), V (VS) e B (baquetas) fazem isso com a música aberta. Na lista, só avisam para abrir uma música.
+- Pelo controle, música sem BPM mostra um aviso na tela, sem a janela de alerta que travava a TV em tela cheia.
+- Sair da música (H) desliga o metrônomo e corta a contagem das baquetas.
+
+### Ficou de fora
+- Tocar a música completa: o repertório só tem o VS de cada música (pasta vs). Para ter esse botão, seria preciso guardar a gravação de cada música no repositório.
+
+## v2.12.0 - 27/12/2026 (commit d485af6)
 
 ### Novo
 - **Barra para pular na letra, no controle do celular**: uma barra roxa à direita do direcional. Arrastando o dedo, a letra na TV vai para aquele ponto, do início (em cima) ao fim (embaixo), com o aviso "47% da letra". Serve para quando o vocalista se perde.

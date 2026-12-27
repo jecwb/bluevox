@@ -2238,7 +2238,7 @@ html.tela-em-pe .music-name{font-size:30px}
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.12.0 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.13.0 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2872,6 +2872,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 posicaoTempo = setTimeout(() => { posicaoDigitos = null; }, 1000);
                 return;
             }
+            // v2.13.0: micro botões do controle do celular (M metrônomo, V VS, B baquetas)
+            if (tecla === 'm' || tecla === 'v' || tecla === 'b') { e.preventDefault(); if (!e.repeat) somPeloControle(tecla); return; }
             if (tecla === 'h') { e.preventDefault(); if (!e.repeat) { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); } }
             else if (tecla === 't') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); }
             else if (tecla === '+' || tecla === '-') { e.preventDefault(); mostrarAvisoBotao(mudarTamanhoLetra(tecla === '+' ? 1 : -1)); }
@@ -2890,6 +2892,72 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 
         // v2.12.0: pular para um ponto da letra (0 = início, 100 = fim), pela barra do controle do celular
         let posicaoDigitos = null, posicaoTempo = null;
+
+        // ===== v2.13.0: metrônomo, VS e baquetas pelo controle do celular =====
+        function bpmDaMusicaAberta() {
+            const m = musicas[indiceMusicaAberta];
+            const b = m ? parseInt(m.bpm, 10) : 0;
+            return b > 0 && b <= 300 ? b : 0;
+        }
+        function somPeloControle(tecla) {
+            if (tecla === 'm') {
+                if (!bpmDaMusicaAberta()) { mostrarAvisoBotao('♩ Esta música não tem BPM'); return; }
+                toggleMetronome();
+                mostrarAvisoBotao(metronomeAtivo ? '♩ Metrônomo ' + currentBPM + ' BPM' : '♩ Metrônomo desligado');
+            } else if (tecla === 'v') {
+                if (!musicaVSAberta) return;
+                const tocando = vsAtivo || vsCountdownInterval || vsAguardandoArquivo;
+                toggleVS();
+                if (tocando) mostrarAvisoBotao('🎧 VS parado');
+            } else if (tecla === 'b') {
+                baquetas();
+            }
+        }
+        // Som de baqueta batendo em baqueta: estalo agudo de madeira, curto
+        function tocarBaqueta(ctx, quando, forte) {
+            const vol = forte ? 1 : 0.8;
+            const ruido = ctx.createBufferSource();
+            ruido.buffer = bufferDeRuido(ctx);
+            const filtro = ctx.createBiquadFilter();
+            filtro.type = 'bandpass';
+            filtro.frequency.value = 3200;
+            filtro.Q.value = 2.5;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(vol, quando);
+            g.gain.exponentialRampToValueAtTime(0.0001, quando + 0.035);
+            ruido.connect(filtro); filtro.connect(g); g.connect(ctx.destination);
+            ruido.start(quando); ruido.stop(quando + 0.04);
+            const osc = ctx.createOscillator();
+            const g2 = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(2100, quando);
+            osc.frequency.exponentialRampToValueAtTime(1500, quando + 0.03);
+            g2.gain.setValueAtTime(0.0001, quando);
+            g2.gain.exponentialRampToValueAtTime(vol * 0.5, quando + 0.001);
+            g2.gain.exponentialRampToValueAtTime(0.0001, quando + 0.05);
+            osc.connect(g2); g2.connect(ctx.destination);
+            osc.start(quando); osc.stop(quando + 0.06);
+        }
+        // Contagem de entrada: 4 batidas de baqueta no BPM da música. Tocar de novo cancela.
+        let baquetasAtivas = null;
+        function baquetas() {
+            if (baquetasAtivas) { baquetasAtivas(); mostrarAvisoBotao('🥢 Contagem cancelada'); return; }
+            const bpm = bpmDaMusicaAberta();
+            if (!bpm) { mostrarAvisoBotao('🥢 Esta música não tem BPM'); return; }
+            if (!metronomeAudioContext) metronomeAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const ctx = metronomeAudioContext;
+            if (ctx.state === 'suspended') ctx.resume();
+            let parar = null, acabou = false;
+            const fim = () => { acabou = true; if (parar) parar(); baquetasAtivas = null; };
+            mostrarAvisoBotao('🥢 ' + bpm + ' BPM');
+            parar = criarAgendadorMetronomo(ctx, bpm, (n, quando) => {
+                if (acabou) return;
+                if (n >= 4) { fim(); return; }
+                tocarBaqueta(ctx, quando, n === 0);
+                aoTempo(ctx, quando, () => { if (!acabou) mostrarAvisoBotao('🥢 ' + (n + 1)); });
+            });
+            if (acabou) parar(); else baquetasAtivas = fim;
+        }
         function irParaPosicaoDaLetra(pct) {
             if (!(pct >= 0 && pct <= 100)) return;
             const body = corpoDaLetra();
@@ -3239,6 +3307,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         // Teclado com a lista na tela (celular pelo KDE Connect, teclado ou pedal Bluetooth)
         function tecladoNaLista(e, tecla) {
             if (outraJanelaAberta()) return;
+            if (tecla === 'm' || tecla === 'v' || tecla === 'b') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🎵 Abra uma música primeiro'); return; }
             const ativo = document.activeElement;
             const botaoComFoco = ativo && ativo !== document.body && /^(BUTTON|A)$/.test(ativo.tagName);
             let acao = null;
@@ -6021,6 +6090,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             if (vsAtivo || vsCountdownInterval) {
                 pararVS();
             }
+            if (baquetasAtivas) baquetasAtivas();
             
             // Fechar balão de notas
             fecharNotesBubble();
@@ -7205,6 +7275,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Controle remoto pelo navegador do celular (5 botões grandes): veja CONTROLE-REMOTO.md no GitHub
 • Com a rolagem automática ligada, Enter (o OK do controle) pausa, e Enter de novo continua do mesmo ponto
 • Teclas + e − (também as do teclado numérico, ou A e D): letra maior e menor em passos, de 60% a 210%, e o aparelho guarda
+• Micro botões do controle do celular (teclas M, V e B): metrônomo no BPM da música, VS e baquetas (contagem de 4 no BPM)
 • Barra do controle do celular: arraste para pular para qualquer ponto da letra (a TV recebe P e o número, como P047 para 47%)
 • Monitor grande em pé (como no Raspberry): a letra fica maior e na largura toda, sozinha. O passo de girar a tela está no RASPBERRY.md
 • Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê

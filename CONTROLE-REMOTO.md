@@ -11,6 +11,11 @@ Funciona em Linux com X11, como o Linux Mint MATE. O celular e o PC precisam est
 - **Seta para cima e seta para baixo:** na lista, escolhem a música. Na música, rolam a letra. Com a auto rolagem ligada, a seta para cima acelera e a de baixo freia.
 - **A− e A+ (nos lados do OK):** letra menor e maior, um passo por toque, de 60% a 210%. O aparelho da TV guarda o tamanho.
 - **Barra roxa à direita:** arraste o dedo para pular para qualquer ponto da letra, do INÍCIO (em cima) ao FIM (embaixo). Serve para quando o vocalista se perde. O número no pino mostra a porcentagem. Ela mostra o último ponto escolhido, não acompanha a letra sozinha, e volta para o início quando você toca em SAIR.
+- **Micro botões à esquerda (só símbolos), com a música aberta. O som sai do PC da TV:**
+  - **Metrônomo (azul):** liga e desliga no BPM da música.
+  - **Fone (verde):** toca o VS, com a contagem de 5 de sempre; de novo para. Se a música não tiver VS, a TV avisa "VS não disponível".
+  - **Baquetas (rosa):** 4 batidas de baqueta no BPM da música, para a banda entrar junto. Tocar de novo durante a contagem cancela.
+  - Se a música não tiver BPM, a TV avisa e nada toca.
 - **OK:** abre a música marcada. Na música, com a auto rolagem ligada, pausa a letra, e OK de novo continua.
 - **SAIR (porta com seta, vermelho):** volta para a lista.
 - **AUTO ROLAGEM (linhas com seta para baixo, laranja):** liga e desliga a rolagem no ritmo da música.
@@ -93,6 +98,6 @@ Depois de reiniciar, o controle já fica ligado. O endereço do celular fica ano
 
 ## Bom saber
 
-- Só as 7 teclas do controle podem ser apertadas (↑, ↓, Enter, H, Espaço, A e D), mais a barra, que manda só um número de 0 a 100 (vira as teclas P e 3 dígitos, como P047). O programa não aceita outro comando. No terminal aparece cada toque e a tecla enviada, por exemplo `MAIOR  ->  tecla a`.
+- Só as 10 teclas do controle podem ser apertadas (↑, ↓, Enter, H, Espaço, A, D, M, V e B), mais a barra, que manda só um número de 0 a 100 (vira as teclas P e 3 dígitos, como P047). O programa não aceita outro comando. No terminal aparece cada toque e a tecla enviada, por exemplo `MAIOR  ->  tecla a`.
 - Quem estiver na mesma Wi-Fi e souber o endereço também consegue usar o controle. Numa rede de convidados aberta, deixe o programa desligado quando não estiver tocando.
 - O KDE Connect pode continuar instalado. Os dois funcionam juntos.
