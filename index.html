@@ -1980,7 +1980,8 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-se
 .pedal-usb-sub{font-size:12px;color:var(--cor-secundaria);margin:12px 0 2px;text-transform:uppercase;letter-spacing:.5px}
 /* ===== v2.8.0: interface de 6 botões ===== */
 .aviso-botao{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:rgba(0,0,0,.92);color:#fff;border:2px solid var(--cor-primaria);padding:12px 20px;border-radius:14px;z-index:3200;font-size:20px;font-weight:700;pointer-events:none;max-width:90vw;text-align:center;display:none}
-.setlist-item.selecionado-pedal{outline:3px solid var(--cor-destaque);outline-offset:2px;background:color-mix(in srgb,var(--cor-destaque) 18%,transparent)}
+.setlist-item.selecionado-pedal,.music-item.selecionado-pedal{outline:5px solid var(--cor-destaque);outline-offset:2px;background:color-mix(in srgb,var(--cor-destaque) 28%,transparent)!important;box-shadow:0 0 0 9px color-mix(in srgb,var(--cor-destaque) 30%,transparent)}
+.music-item.selecionado-pedal .music-name,.setlist-item.selecionado-pedal .setlist-name{color:var(--cor-destaque);font-weight:800}
 /* ===== v2.9.0: monitor grande em pé (Raspberry) ===== */
 html.tela-em-pe .lyrics-content{max-width:none;padding:24px 28px 180px}
 html.tela-em-pe .modal-header h2{font-size:1.6rem}
@@ -1990,7 +1991,9 @@ html.tela-em-pe .setlist-item{padding:18px 16px;margin-bottom:10px}
 html.tela-em-pe .setlist-pos{font-size:30px;min-width:60px}
 html.tela-em-pe .setlist-name{font-size:30px}
 html.tela-em-pe .setlist-bpm,html.tela-em-pe .setlist-recado{font-size:20px}
-html.tela-em-pe .setlist-item.selecionado-pedal{outline-width:6px;outline-offset:3px}
+html.tela-em-pe .setlist-item.selecionado-pedal,html.tela-em-pe .music-item.selecionado-pedal{outline-width:7px;outline-offset:3px}
+html.tela-em-pe .music-item{padding:18px 16px}
+html.tela-em-pe .music-name{font-size:30px}
     </style>
 </head>
 <body>
@@ -2235,7 +2238,7 @@ html.tela-em-pe .setlist-item.selecionado-pedal{outline-width:6px;outline-offset
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.10.0 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.10.1 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2841,14 +2844,18 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         // v2.10.0 (controle pelo celular, KDE Connect): H volta para a lista, T troca o tamanho da letra.
         // Na lista: ↓ / Page Down e ↑ / Page Up escolhem a música, Enter ou → abre.
         document.addEventListener('keydown', e => {
-            if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
             if (e.ctrlKey || e.altKey || e.metaKey) return;
+            // Na caixa de busca, só as setas e o Enter saem dela para navegar na lista
+            if (e.target && e.target.id === 'busca' && /^(ArrowDown|ArrowUp|PageDown|PageUp|Enter)$/.test(e.key)
+                && document.getElementById('music-modal').style.display !== 'block') {
+                e.target.blur();
+            } else if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
             const tecla = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
             if (document.getElementById('music-modal').style.display !== 'block') { tecladoNaLista(e, tecla); return; }
             if (tecla === 'h') { e.preventDefault(); if (!e.repeat) { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); } }
             else if (tecla === 't') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); }
-            else if (e.key === 'ArrowRight') { if (!e.repeat) proximaMusica(); }
-            else if (e.key === 'ArrowLeft') { if (!e.repeat) musicaAnterior(); }
+            else if (e.key === 'ArrowRight') { if (!e.repeat) { if (setlist.length) proximaMusica(); else vizinhaNoCatalogo(1); } }
+            else if (e.key === 'ArrowLeft') { if (!e.repeat) { if (setlist.length) musicaAnterior(); else vizinhaNoCatalogo(-1); } }
             else if (e.key === 'PageDown' || e.key === 'ArrowDown') { e.preventDefault(); pedalAvancar(e.repeat); }
             else if (e.key === 'PageUp' || e.key === 'ArrowUp') { e.preventDefault(); pedalVoltar(e.repeat); }
             else if (e.key === ' ') { e.preventDefault(); toggleAutoScroll(); }
@@ -3081,12 +3088,76 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             return `${selecaoLista + 1}. ${nomeNoSetlist(selecaoLista)}`;
         }
 
+        // ===== v2.10.1: sem setlist, a navegação usa a lista geral do repertório (a que está na tela) =====
+        var selecaoCatalogo = -1; // índice em musicas da música marcada na lista geral
+        function itensCatalogo() { return Array.from(document.querySelectorAll('#music-list .music-item[data-index]')); }
+        function indicesCatalogo() { return itensCatalogo().map(el => parseInt(el.dataset.index)); }
+        function marcarSelecaoCatalogo() {
+            let alvo = null;
+            itensCatalogo().forEach(el => {
+                const sel = parseInt(el.dataset.index) === selecaoCatalogo;
+                el.classList.toggle('selecionado-pedal', sel);
+                if (sel) alvo = el;
+            });
+            if (alvo && typeof alvo.scrollIntoView === 'function') {
+                try { alvo.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { alvo.scrollIntoView(); }
+            }
+        }
+        function limparSelecaoCatalogo() {
+            selecaoCatalogo = -1;
+            itensCatalogo().forEach(el => el.classList.remove('selecionado-pedal'));
+        }
+        function moverSelecaoCatalogo(direcao) {
+            const lista = indicesCatalogo();
+            if (!lista.length) return '';
+            let pos = lista.indexOf(selecaoCatalogo);
+            if (pos < 0) {
+                const aberta = lista.indexOf(indiceMusicaAberta);
+                pos = aberta >= 0 ? aberta : 0;
+            } else {
+                pos = Math.min(lista.length - 1, Math.max(0, pos + direcao));
+            }
+            selecaoCatalogo = lista[pos];
+            marcarSelecaoCatalogo();
+            return `${pos + 1}. ${musicas[selecaoCatalogo].nome}`;
+        }
+        function acaoNoCatalogo(acao, porTeclado) {
+            const lista = indicesCatalogo();
+            if (!lista.length) { mostrarAvisoBotao('Nenhuma música na lista'); return; }
+            const temBotaoAbrir = porTeclado || !!controlesPedal.proxima;
+            const abrirMarcada = () => {
+                const i = lista.includes(selecaoCatalogo) ? selecaoCatalogo : (lista.includes(indiceMusicaAberta) ? indiceMusicaAberta : lista[0]);
+                mostrarAvisoBotao('▶️ ' + musicas[i].nome);
+                abrirMusica(i);
+            };
+            if (!temBotaoAbrir && acao !== 'scroll') { abrirMarcada(); return; }
+            if (acao === 'descer' || acao === 'avancar') mostrarAvisoBotao('⬇️ ' + moverSelecaoCatalogo(1));
+            else if (acao === 'subir' || acao === 'voltar') mostrarAvisoBotao('⬆️ ' + moverSelecaoCatalogo(-1));
+            else if (acao === 'proxima') abrirMarcada();
+            else if (acao === 'home') mostrarAvisoBotao('🏠 ' + moverSelecaoCatalogo(0));
+            else mostrarAvisoBotao('Na lista: subir e descer escolhem, Enter abre');
+        }
+        // Na música aberta pela lista geral: próxima / anterior seguem a ordem da lista na tela
+        function vizinhaNoCatalogo(direcao) {
+            const lista = indicesCatalogo();
+            if (!lista.length) return false;
+            let pos = lista.indexOf(indiceMusicaAberta);
+            pos = pos < 0 ? 0 : Math.min(lista.length - 1, Math.max(0, pos + direcao));
+            if (lista[pos] === indiceMusicaAberta) { mostrarAvisoBotao(direcao > 0 ? 'Última música da lista' : 'Primeira música da lista'); return true; }
+            abrirMusica(lista[pos]);
+            mostrarAvisoBotao((direcao > 0 ? '⏭️ ' : '⏮️ ') + musicas[lista[pos]].nome);
+            return true;
+        }
+
         function voltarParaLista() {
             fecharModal();
             const lista = document.getElementById('setlist-container');
             if (setlist.length && lista) {
                 selecaoLista = posicaoInicialDaLista();
                 marcarSelecaoLista();
+            } else if (indicesCatalogo().length) {
+                selecaoCatalogo = indicesCatalogo().includes(indiceMusicaAberta) ? indiceMusicaAberta : indicesCatalogo()[0];
+                marcarSelecaoCatalogo();
             } else {
                 window.scrollTo(0, 0);
             }
@@ -3105,8 +3176,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             else if (tecla === 'h') acao = 'home';
             else if (tecla === 't') acao = 'letra';
             if (!acao) return;
-            // Sem setlist, as setas continuam rolando a página como sempre
-            if (!setlist.length && acao !== 'letra' && acao !== 'home') return;
+            // Sem setlist e sem músicas na lista, as setas continuam rolando a página como sempre
+            if (!setlist.length && !itensCatalogo().length && acao !== 'letra') return;
             e.preventDefault();
             if (e.repeat && (acao === 'proxima' || acao === 'home' || acao === 'letra')) return;
             acaoNaLista(acao, true);
@@ -3115,7 +3186,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         function acaoNaLista(acao, porTeclado) {
             if (outraJanelaAberta()) return;
             if (acao === 'letra') { mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); return; }
-            if (!setlist.length) { mostrarAvisoBotao('Setlist vazio'); return; }
+            if (!setlist.length) { acaoNoCatalogo(acao, porTeclado); return; }
             // Quem só tem os 2 pedais antigos (sem botão de abrir) continua abrindo a música com qualquer toque
             const temBotaoAbrir = porTeclado || !!controlesPedal.proxima;
             if (!temBotaoAbrir && acao !== 'scroll') {
@@ -3150,7 +3221,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             else if (acao === 'subir') mostrarAvisoBotao('⬆️ ' + rolarLetra(-1));
             else if (repetido) return;
             else if (acao === 'proxima' || acao === 'anterior') {
-                if (!setlist.length) { mostrarAvisoBotao('Setlist vazio'); return; }
+                if (!setlist.length) { if (!vizinhaNoCatalogo(acao === 'proxima' ? 1 : -1)) mostrarAvisoBotao('Setlist vazio'); return; }
                 if (acao === 'proxima') proximaMusica(); else musicaAnterior();
                 mostrarAvisoBotao((acao === 'proxima' ? '⏭️ ' : '⏮️ ') + nomeNoSetlist(indiceMusicaAtual));
             }
@@ -5441,7 +5512,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 .filter(({musica}) => (!q || norm(musica.nome).includes(q)) && (!filtroSetlist || musica.noSetlist));
             if (!visiveis.length) { lista.innerHTML = '<div class="sem-resultado">Nenhuma música encontrada</div>'; atualizarContadorRodape(); return; }
             lista.innerHTML = visiveis.map(({musica, index}) => `
-                <div class="music-item" onclick="abrirMusica(${index})">
+                <div class="music-item${index === selecaoCatalogo ? ' selecionado-pedal' : ''}" data-index="${index}" onclick="abrirMusica(${index})">
                     <div class="music-info">
                         <div class="music-name">${musica.nome}</div>
                         ${musica.bpm ? `<div class="music-bpm" onclick="event.stopPropagation();" title="BPM da música">BPM: ${musica.bpm}</div>` : ''}
@@ -5676,6 +5747,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         function abrirMusica(index) {
+            if (typeof limparSelecaoCatalogo === 'function') limparSelecaoCatalogo();
             manterTelaLigada();
             indiceMusicaAberta = index;
             const musica = musicas[index];
@@ -6991,6 +7063,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Na lista: 1 e 2 escolhem a música do setlist e 3 abre
 • A cada toque, o nome do que o botão fez aparece no alto da tela
 • Pelo teclado (ou pelo celular com o KDE Connect): na lista, ↓ e ↑ escolhem a música e Enter (ou →) abre. Na música, H volta para a lista e T troca o tamanho da letra
+• Sem setlist, isso vale para a lista geral do repertório, e → e ← seguem a ordem da lista
 • Monitor grande em pé (como no Raspberry): a letra fica maior e na largura toda, sozinha. O passo de girar a tela está no RASPBERRY.md
 • Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê
 • Também dá para ensinar uma tecla, se a placa funcionar como teclado

@@ -2,7 +2,19 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.10.0 - 27/12/2026
+## v2.10.1 - 27/12/2026
+
+### Corrigido
+- **Sem setlist, a navegação pelo teclado, pelo celular (KDE Connect) e pela placa USB agora funciona na lista geral do repertório**, a da tela inicial:
+  - ↓ e ↑ (ou Page Down e Page Up) marcam a música e a lista rola até ela. Enter (ou →) abre.
+  - Na música, ↓ e ↑ rolam a letra, → e ← vão para a próxima e a anterior da lista na tela (sem o alerta "Nenhuma música no setlist"), e H volta para a lista com a música marcada.
+  - Com a caixa de busca selecionada, ↓, ↑ e Enter saem dela e navegam. Letras digitadas na busca continuam só buscando.
+- Com setlist, tudo continua como na v2.10.0.
+
+### Mudou
+- A marcação da música escolhida ficou bem mais forte (borda grossa, fundo e nome na cor de destaque), para ver de longe numa TV.
+
+## v2.10.0 - 27/12/2026 (commit 32a81c7)
 
 ### Novo
 - **Navegação completa pelo teclado**, para controlar a página pelo celular (KDE Connect) ou por qualquer teclado:
