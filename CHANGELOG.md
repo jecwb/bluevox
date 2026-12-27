@@ -2,7 +2,16 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.11.0 - 27/12/2026
+## v2.11.1 - 27/12/2026
+
+### Mudou
+- **Controle remoto do celular com cara de controle de TV**: direcional redondo com a seta para cima, o **OK** no meio e a seta para baixo, e embaixo os botões redondos **SAIR** (vermelho, porta com seta) e **AUTO ROLAGEM** (laranja, linhas com seta para baixo).
+  - Os ícones são desenhados na própria página (SVG), sem depender dos símbolos do celular.
+  - O controle se ajusta ao tamanho da tela, em pé ou deitado. O toque afunda o botão, vibra e pisca branco quando o PC respondeu ou vermelho quando não.
+  - A bolinha no alto fica verde com o PC respondendo e vermelha sem resposta.
+- As 5 teclas continuam as mesmas (↑, ↓, Enter, H e Espaço).
+
+## v2.11.0 - 27/12/2026 (commit d8afb0c)
 
 ### Novo
 - **Controle remoto pelo navegador do celular** (`controle-remoto/controle.py`): um programa em Python, só com o que já vem no sistema, roda no PC da TV e mostra no celular 5 botões grandes em cruz: CIMA, BAIXO, ENTER, SAIR e AUTO ROLAGEM.

@@ -1,6 +1,6 @@
 # Controle remoto pelo celular
 
-O celular vira um controle com 5 botões grandes: **CIMA**, **BAIXO**, **ENTER**, **SAIR** e **AUTO ROLAGEM**. Não precisa instalar nada no celular, só abrir uma página no navegador.
+O celular vira um controle de TV: um direcional redondo com a seta para cima, o **OK** no meio e a seta para baixo, e embaixo dois botões redondos, **SAIR** (vermelho) e **AUTO ROLAGEM** (laranja). Não precisa instalar nada no celular, só abrir uma página no navegador.
 
 Um programinha em Python fica rodando no PC que mostra a página do BlueVox. Cada toque no celular chega pela Wi-Fi e o programa aperta a tecla certa na página, com o xdotool, igual ao KDE Connect.
 
@@ -8,10 +8,12 @@ Funciona em Linux com X11, como o Linux Mint MATE. O celular e o PC precisam est
 
 ## O que cada botão faz
 
-- **CIMA e BAIXO:** na lista, escolhem a música. Na música, rolam a letra. Com a auto rolagem ligada, CIMA acelera e BAIXO freia.
-- **ENTER:** abre a música marcada.
-- **SAIR:** volta para a lista.
-- **AUTO ROLAGEM:** liga e desliga a rolagem no ritmo da música.
+- **Seta para cima e seta para baixo:** na lista, escolhem a música. Na música, rolam a letra. Com a auto rolagem ligada, a seta para cima acelera e a de baixo freia.
+- **OK:** abre a música marcada.
+- **SAIR (porta com seta, vermelho):** volta para a lista.
+- **AUTO ROLAGEM (linhas com seta para baixo, laranja):** liga e desliga a rolagem no ritmo da música.
+
+A bolinha ao lado de BLUEVOX, no alto, fica verde quando o PC respondeu e vermelha quando não respondeu.
 
 ## 1. Baixar e ligar (no PC)
 
@@ -26,13 +28,13 @@ python3 ~/bluevox-controle/controle.py
 
 O terminal mostra o endereço para o celular, por exemplo `http://192.168.0.10:8080`. Deixe essa janela aberta e a página do BlueVox na frente na tela. Para desligar o controle: **Ctrl+C**.
 
-Para atualizar o programa depois, rode de novo a linha do `wget`.
+Para atualizar o programa depois: feche o programa (Ctrl+C), rode de novo a linha do `wget`, ligue o programa outra vez e recarregue a página no celular.
 
 ## 2. No celular
 
 1. Abra o navegador (Chrome) e digite o endereço que apareceu no terminal.
 2. Toque nos 3 pontinhos do Chrome e em **Adicionar à tela inicial**. O controle passa a abrir como um app.
-3. Se o topo da página mostrar "sem resposta do PC", confira se o programa está ligado no PC e se os dois estão na mesma Wi-Fi.
+3. Se a bolinha no alto ficar vermelha, confira se o programa está ligado no PC e se os dois estão na mesma Wi-Fi.
 
 O endereço pode mudar se o roteador der outro número para o PC. Para não mudar, reserve o IP do PC no roteador (procure por "DHCP" ou "IP fixo" nas configurações do roteador).
 
