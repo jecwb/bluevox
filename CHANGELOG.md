@@ -2,7 +2,17 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.10.1 - 27/12/2026
+## v2.10.2 - 27/12/2026
+
+### Mudou
+- **Rolagem no ritmo (♪) mais rápida**: agora a letra inteira passa no tempo estimado da música, em vez de só chegar à última tela. Assim a linha cantada fica no alto da tela e não vai descendo. Na prática, fica de 1,5 a 2 vezes mais rápida que antes, conforme o tamanho da letra.
+- **Ligada pelo controle (Espaço no celular, teclado, pedal ou placa), a rolagem começa em 2 segundos.** Pelo botão da tela continua esperando 10.
+
+### Novo
+- **Ajuste de velocidade sem tocar na tela**: com a rolagem ligada, ↑ acelera e ↓ freia, de 10 em 10% (de 50% a 300%). O aviso no alto da tela mostra a velocidade, e o aparelho guarda o ajuste para as próximas músicas. Em música sem BPM, ↑ e ↓ mudam o nível de 1 a 7.
+- Com a rolagem desligada, ↑ e ↓ voltam a rolar a letra. Page Up e Page Down (pedal Bluetooth) e os botões da placa USB continuam rolando como antes. A rolagem acompanhando o VS não mudou.
+
+## v2.10.1 - 27/12/2026 (commit 2360f38)
 
 ### Corrigido
 - **Sem setlist, a navegação pelo teclado, pelo celular (KDE Connect) e pela placa USB agora funciona na lista geral do repertório**, a da tela inicial:

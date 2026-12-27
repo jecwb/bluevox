@@ -2238,7 +2238,7 @@ html.tela-em-pe .music-name{font-size:30px}
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.10.1 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.10.2 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2856,9 +2856,11 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             else if (tecla === 't') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); }
             else if (e.key === 'ArrowRight') { if (!e.repeat) { if (setlist.length) proximaMusica(); else vizinhaNoCatalogo(1); } }
             else if (e.key === 'ArrowLeft') { if (!e.repeat) { if (setlist.length) musicaAnterior(); else vizinhaNoCatalogo(-1); } }
+            // v2.10.2: com a rolagem automática ligada, ↑ acelera e ↓ freia (Page Up / Page Down continuam rolando)
+            else if (autoScrollAtivo && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); ajustarVelocidadeRolagem(e.key === 'ArrowUp' ? 1 : -1); }
             else if (e.key === 'PageDown' || e.key === 'ArrowDown') { e.preventDefault(); pedalAvancar(e.repeat); }
             else if (e.key === 'PageUp' || e.key === 'ArrowUp') { e.preventDefault(); pedalVoltar(e.repeat); }
-            else if (e.key === ' ') { e.preventDefault(); toggleAutoScroll(); }
+            else if (e.key === ' ') { e.preventDefault(); if (!e.repeat) toggleAutoScrollControle(); }
             else if (e.key === 'Escape') fecharModal();
         });
 
@@ -3227,7 +3229,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             }
             else if (acao === 'letra') mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra());
             else if (acao === 'home') { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); }
-            else if (acao === 'scroll') { toggleAutoScroll(); mostrarAvisoBotao(autoScrollAtivo ? '📜 Scroll ligado' : '📜 Scroll desligado'); }
+            else if (acao === 'scroll') toggleAutoScrollControle();
         }
 
         // Um controle foi apertado. Devolve true se fez alguma coisa.
@@ -4515,6 +4517,40 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             tamanhoFonteBase = tamanhoIdeal;
         }
 
+        // ===== v2.10.2: velocidade da rolagem ajustável pelo controle =====
+        // Ajuste em % sobre a velocidade no ritmo (♪). Fica guardado no aparelho.
+        const AJUSTE_ROLAGEM_MIN = 50, AJUSTE_ROLAGEM_MAX = 300, AJUSTE_ROLAGEM_PASSO = 10;
+        function ajusteRolagem() {
+            const v = parseInt(localStorage.getItem('ajusteRolagem'));
+            return v >= AJUSTE_ROLAGEM_MIN && v <= AJUSTE_ROLAGEM_MAX ? v : 100;
+        }
+        function textoVelocidadeRolagem() {
+            return scrollSpeed === 0 ? `♪ ${ajusteRolagem()}%` : `velocidade ${scrollSpeed} de 7`;
+        }
+        // direcao 1 = mais rápido, -1 = mais devagar. Não reinicia a rolagem (não volta a esperar).
+        function ajustarVelocidadeRolagem(direcao) {
+            if (scrollSpeed === 0) {
+                const novo = Math.max(AJUSTE_ROLAGEM_MIN, Math.min(AJUSTE_ROLAGEM_MAX, ajusteRolagem() + direcao * AJUSTE_ROLAGEM_PASSO));
+                localStorage.setItem('ajusteRolagem', String(novo));
+            } else {
+                velocidadeEscolhida = true;
+                scrollSpeed = Math.max(1, Math.min(7, scrollSpeed + direcao));
+            }
+            atualizarDisplayVelocidade();
+            const limite = scrollSpeed === 0
+                ? (ajusteRolagem() === AJUSTE_ROLAGEM_MAX ? ' (máximo)' : ajusteRolagem() === AJUSTE_ROLAGEM_MIN ? ' (mínimo)' : '')
+                : (scrollSpeed === 7 && direcao > 0 ? ' (máximo)' : scrollSpeed === 1 && direcao < 0 ? ' (mínimo)' : '');
+            mostrarAvisoBotao((direcao > 0 ? '⏩ Mais rápido: ' : '⏪ Mais devagar: ') + textoVelocidadeRolagem() + limite);
+        }
+        // Ligado pelo controle (celular, teclado, pedal, placa): começa em 2 segundos em vez de 10
+        let inicioRapidoRolagem = false;
+        function toggleAutoScrollControle() {
+            inicioRapidoRolagem = true;
+            try { toggleAutoScroll(); } finally { inicioRapidoRolagem = false; }
+            mostrarAvisoBotao(autoScrollAtivo ? '📜 Rolagem ligada: ' + textoVelocidadeRolagem() : '📜 Rolagem desligada');
+        }
+        function esperaRolagem() { return inicioRapidoRolagem ? 2000 : 10000; }
+
         function toggleAutoScroll() {
             autoScrollAtivo = !autoScrollAtivo;
             const botao = document.getElementById('scroll-toggle');
@@ -4537,7 +4573,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     mensagemDelay.style.cssText = 'position: fixed; top: 50px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: #00ff00; padding: 10px; border-radius: 5px; border: 1px solid #00ff00; z-index: 1000;';
                     mensagemDelay.innerHTML = (scrollSpeed === 0 && vsTocandoComDuracao())
                         ? '♪ Rolagem acompanhando o VS'
-                        : (scrollSpeed === 0 ? '♪ Rolagem no ritmo do BPM em 10 segundos...' : '⏳ Auto scroll iniciará em 10 segundos...');
+                        : (scrollSpeed === 0 ? `♪ Rolagem no ritmo do BPM em ${esperaRolagem() / 1000} segundos...` : `⏳ Auto scroll iniciará em ${esperaRolagem() / 1000} segundos...`);
                     mensagemDelay.id = 'delay-message';
                     document.querySelector('.modal-content').appendChild(mensagemDelay);
                     
@@ -4607,7 +4643,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         function atualizarDisplayVelocidade() {
             const speedDisplay = document.getElementById('current-speed-display');
             if (speedDisplay) {
-                speedDisplay.textContent = scrollSpeed === 0 ? '♪' : scrollSpeed;
+                speedDisplay.textContent = scrollSpeed === 0 ? (ajusteRolagem() === 100 ? '♪' : '♪' + ajusteRolagem() + '%') : scrollSpeed;
                 speedDisplay.title = scrollSpeed === 0 ? 'No ritmo da música (VS ou BPM)' : 'Velocidade manual';
             }
         }
@@ -4665,7 +4701,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                     modalBody.scrollTop += velocidades[scrollSpeed];
                     
                 }, 16); // ≈ 60fps
-            }, 10000); // 10 segundos de delay
+            }, esperaRolagem()); // 10 segundos pela tela, 2 pelo controle
         }
 
         function pararAutoScroll() {
@@ -4695,7 +4731,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         // Sem VS, usa a duração estimada pelo BPM (começa depois de 10 segundos, como antes).
         function iniciarRolagemNoRitmo() {
             const comVS = vsTocandoComDuracao();
-            const atraso = comVS ? 0 : 10000;
+            const atraso = comVS ? 0 : esperaRolagem();
             let posicao = null, ultimoValor = null, ultimoInstante = null;
             const passo = () => {
                 const body = corpoDaLetra();
@@ -4714,7 +4750,9 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 } else {
                     const duracao = duracaoEstimadaPorBPM(musicaAbertaAgora());
                     if (!duracao) { encerrarAutoScrollNoFim(); return; }
-                    posicao += (max / duracao) * dt;
+                    // v2.10.2: anda a letra inteira (não só até a última tela) no tempo da música,
+                    // para a linha cantada ficar no alto da tela e não ir descendo. Mais o ajuste do músico.
+                    posicao += ((max + body.clientHeight) / duracao) * dt * ajusteRolagem() / 100;
                 }
                 posicao = Math.min(max, posicao);
                 body.scrollTop = posicao;
@@ -7064,6 +7102,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • A cada toque, o nome do que o botão fez aparece no alto da tela
 • Pelo teclado (ou pelo celular com o KDE Connect): na lista, ↓ e ↑ escolhem a música e Enter (ou →) abre. Na música, H volta para a lista e T troca o tamanho da letra
 • Sem setlist, isso vale para a lista geral do repertório, e → e ← seguem a ordem da lista
+• Rolagem automática pelo controle (Espaço): começa em 2 segundos. Com ela ligada, ↑ acelera e ↓ freia, de 10 em 10%, e o aparelho guarda o ajuste
 • Monitor grande em pé (como no Raspberry): a letra fica maior e na largura toda, sozinha. O passo de girar a tela está no RASPBERRY.md
 • Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê
 • Também dá para ensinar uma tecla, se a placa funcionar como teclado
