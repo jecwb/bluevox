@@ -2238,7 +2238,7 @@ html.tela-em-pe .music-name{font-size:30px}
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.11.5 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.12.0 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2854,7 +2854,24 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             // v2.11.4: letra maior e menor também por A e D (o controle do celular usa essas) e pelo teclado numérico
             if (e.code === 'NumpadAdd' || tecla === 'a' || tecla === '=') tecla = '+';
             else if (e.code === 'NumpadSubtract' || tecla === 'd') tecla = '-';
-            if (document.getElementById('music-modal').style.display !== 'block') { tecladoNaLista(e, tecla); return; }
+            if (document.getElementById('music-modal').style.display !== 'block') { posicaoDigitos = null; tecladoNaLista(e, tecla); return; }
+            // v2.12.0: barra do controle do celular manda P e 3 dígitos (P047 = 47% da letra)
+            if (posicaoDigitos !== null) {
+                if (/^[0-9]$/.test(tecla)) {
+                    e.preventDefault();
+                    posicaoDigitos += tecla;
+                    if (posicaoDigitos.length === 3) { const pct = parseInt(posicaoDigitos, 10); posicaoDigitos = null; clearTimeout(posicaoTempo); irParaPosicaoDaLetra(pct); }
+                    return;
+                }
+                posicaoDigitos = null;
+            }
+            if (tecla === 'p') {
+                e.preventDefault();
+                posicaoDigitos = '';
+                clearTimeout(posicaoTempo);
+                posicaoTempo = setTimeout(() => { posicaoDigitos = null; }, 1000);
+                return;
+            }
             if (tecla === 'h') { e.preventDefault(); if (!e.repeat) { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); } }
             else if (tecla === 't') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); }
             else if (tecla === '+' || tecla === '-') { e.preventDefault(); mostrarAvisoBotao(mudarTamanhoLetra(tecla === '+' ? 1 : -1)); }
@@ -2870,6 +2887,19 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         });
 
         function corpoDaLetra() { return document.querySelector('#music-modal .modal-body'); }
+
+        // v2.12.0: pular para um ponto da letra (0 = início, 100 = fim), pela barra do controle do celular
+        let posicaoDigitos = null, posicaoTempo = null;
+        function irParaPosicaoDaLetra(pct) {
+            if (!(pct >= 0 && pct <= 100)) return;
+            const body = corpoDaLetra();
+            if (!body) return;
+            const max = Math.max(0, body.scrollHeight - body.clientHeight);
+            pedalArmado = null;
+            esconderAvisoPedal();
+            rolarPara(body, Math.round(max * pct / 100));
+            mostrarAvisoBotao('↕ ' + (pct === 0 ? 'Início da letra' : pct === 100 ? 'Fim da letra' : pct + '% da letra'));
+        }
 
         function rolarPara(body, destino) {
             if (typeof body.scrollTo === 'function') {
@@ -7175,6 +7205,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Controle remoto pelo navegador do celular (5 botões grandes): veja CONTROLE-REMOTO.md no GitHub
 • Com a rolagem automática ligada, Enter (o OK do controle) pausa, e Enter de novo continua do mesmo ponto
 • Teclas + e − (também as do teclado numérico, ou A e D): letra maior e menor em passos, de 60% a 210%, e o aparelho guarda
+• Barra do controle do celular: arraste para pular para qualquer ponto da letra (a TV recebe P e o número, como P047 para 47%)
 • Monitor grande em pé (como no Raspberry): a letra fica maior e na largura toda, sozinha. O passo de girar a tela está no RASPBERRY.md
 • Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê
 • Também dá para ensinar uma tecla, se a placa funcionar como teclado

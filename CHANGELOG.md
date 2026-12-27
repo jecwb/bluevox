@@ -2,7 +2,20 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.11.5 - 27/12/2026
+## v2.12.0 - 27/12/2026
+
+### Novo
+- **Barra para pular na letra, no controle do celular**: uma barra roxa à direita do direcional. Arrastando o dedo, a letra na TV vai para aquele ponto, do início (em cima) ao fim (embaixo), com o aviso "47% da letra". Serve para quando o vocalista se perde.
+  - O celular manda só um número de 0 a 100. O controle.py confere o número e aperta P e 3 dígitos (P047 = 47%), sem outros comandos.
+  - Enquanto arrasta, manda no máximo 4 vezes por segundo, e ao soltar manda o ponto final.
+  - Com a auto rolagem ligada, ela continua do ponto novo.
+  - A barra mostra o último ponto escolhido (o PC não conta para o celular onde a letra está) e volta para o início no SAIR.
+- Na página, P seguido de 3 dígitos pula para aquela porcentagem da letra. Sem o P, os números não fazem nada.
+
+### Por que por teclas
+- Para a barra mostrar onde a letra está, a página teria que conversar direto com o programa do PC, e o Chrome pede permissão para sites falarem com programas do próprio computador. Na TV em tela cheia isso travaria, então a barra usa teclas, como os outros botões.
+
+## v2.11.5 - 27/12/2026 (commit 30cb5dc)
 
 ### Mudou
 - **iniciar.sh abre a página no monitor da TV**: por padrão no HDMI-1. Lê os monitores do `xrandr --listmonitors`, mostra a lista numerada no terminal e abre a janela na posição e no tamanho daquele monitor antes da tela cheia.

@@ -1,27 +1,30 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Controle remoto do Repertório BlueVox (v2.11.4)
+Controle remoto do Repertório BlueVox (v2.12.0)
 
 Roda no PC que mostra a página do BlueVox (Linux com X11, como o Linux Mint MATE).
 O celular abre http://IP-DO-PC:8080 no navegador e vira um controle de TV:
 direcional com CIMA, OK e BAIXO, letra menor e maior nos lados,
-mais os botões SAIR e AUTO ROLAGEM.
+mais os botões SAIR e AUTO ROLAGEM, e uma barra para arrastar e pular na letra.
 Cada toque vira uma tecla na página, com o xdotool, igual ao KDE Connect.
 
 Só estas 7 teclas podem ser apertadas. Nada que o celular mandar vira outro comando.
+A barra manda só um número de 0 a 100, que vira as teclas P e 3 dígitos (P047 = 47%).
 Usa só o Python 3 que já vem no sistema. Passo a passo em CONTROLE-REMOTO.md.
 """
 import json
 import shutil
 import socket
+import re
 import subprocess
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 from urllib.parse import parse_qs
 
-VERSAO = "2.11.4"
+VERSAO = "2.12.0"
 PORTA = 8080
 
 # botão do celular -> tecla do xdotool (lista fechada)
@@ -75,6 +78,17 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
 #sair { background: #dc2626; }
 #rolagem { background: #d97706; }
 .redondo svg { width: 56%; height: 56%; margin: 22% auto 0; }
+#barra { position: absolute; border-radius: 22px; background: #111827;
+  box-shadow: 0 0 0 3px #1f2937 inset; }
+#trilho { position: absolute; left: 50%; width: 6px; margin-left: -3px; top: 34px; bottom: 34px;
+  background: #374151; border-radius: 3px; }
+#pino { position: absolute; left: 6%; width: 88%; border-radius: 16px; background: #7c3aed;
+  box-shadow: 0 4px 0 #4c1d95; color: #fff; font-weight: bold; text-align: center; }
+#barra.arrastando #pino { background: #a78bfa; }
+.ponta { position: absolute; left: 0; right: 0; text-align: center; color: #8b95a7; font-size: 12px;
+  font-weight: bold; letter-spacing: 1px; }
+#ponta-ini { top: 10px; }
+#ponta-fim { bottom: 10px; }
 .legenda { position: absolute; text-align: center; color: #8b95a7; font-size: 14px; font-weight: bold; letter-spacing: 1px; }
 .b.toque { -webkit-transform: scale(0.92); transform: scale(0.92); -webkit-filter: brightness(1.35); filter: brightness(1.35); }
 #cima.toque, #baixo.toque, #menor.toque, #maior.toque { background: rgba(255,255,255,.12); }
@@ -115,6 +129,12 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
     <path d="M14 16 L18 20 L22 16"/>
   </svg>
 </button>
+<div id="barra" aria-label="Arraste para pular na letra">
+  <div class="ponta" id="ponta-ini">IN&Iacute;CIO</div>
+  <div id="trilho"></div>
+  <div id="pino">0%</div>
+  <div class="ponta" id="ponta-fim">FIM</div>
+</div>
 <div class="legenda" id="leg-sair">SAIR</div>
 <div class="legenda" id="leg-rolagem">ROLAGEM</div>
 <script>
@@ -130,18 +150,87 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
   function montar() {
     var L = window.innerWidth || document.documentElement.clientWidth;
     var A = window.innerHeight || document.documentElement.clientHeight;
-    var d = Math.min(L * 0.9, A * 0.56);
+    var m = 8;
+    var bw = Math.max(54, Math.round(L * 0.17));       // barra na direita
+    var area = L - bw - 3 * m;                          // espaco do direcional e dos botoes
+    var cx = m + area / 2;
+    var d = Math.min(area * 0.98, A * 0.56);
     var topo = 40 + Math.max(0, (A * 0.62 - d - 40) / 2);
-    px(document.getElementById('dpad'), (L - d) / 2, topo, d, d);
+    px(document.getElementById('dpad'), cx - d / 2, topo, d, d);
     document.getElementById('ok').style.fontSize = Math.round(d * 0.12) + 'px';
-    var r = Math.min(L * 0.3, A * 0.17);
+    var r = Math.min(area * 0.33, A * 0.17);
     var y = topo + d + Math.max(16, (A - topo - d - r - 34) / 2);
-    var xs = L / 2 - r - L * 0.08, xr = L / 2 + L * 0.08;
+    var xs = cx - r - area * 0.06, xr = cx + area * 0.06;
     px(document.getElementById('sair'), xs, y, r, r);
     px(document.getElementById('rolagem'), xr, y, r, r);
     px(document.getElementById('leg-sair'), xs - 20, y + r + 8, r + 40, 20);
     px(document.getElementById('leg-rolagem'), xr - 20, y + r + 8, r + 40, 20);
+    var barraTopo = 40, barraFim = Math.min(A - m, y + r + 30);
+    px(barra, L - bw - m, barraTopo, bw, barraFim - barraTopo);
+    alturaPino = Math.round(Math.max(40, bw * 0.75));
+    pino.style.height = alturaPino + 'px';
+    pino.style.lineHeight = alturaPino + 'px';
+    pino.style.fontSize = Math.round(Math.max(13, bw * 0.26)) + 'px';
+    poePino(posicao);
   }
+
+  // ----- barra: arraste para pular na letra (0 = inicio, 100 = fim) -----
+  var barra = document.getElementById('barra');
+  var pino = document.getElementById('pino');
+  var alturaPino = 50, posicao = 0, enviada = -1, ultimoEnvio = 0, esperaEnvio = null;
+  var MARGEM = 34; // espaco do INICIO e do FIM
+  function poePino(p) {
+    var curso = barra.offsetHeight - 2 * MARGEM - alturaPino;
+    if (curso < 0) curso = 0;
+    pino.style.top = Math.round(MARGEM + curso * p / 100) + 'px';
+    pino.innerHTML = p + '%';
+  }
+  function posicaoDoDedo(yTela) {
+    var caixa = barra.getBoundingClientRect();
+    var curso = caixa.height - 2 * MARGEM - alturaPino;
+    if (curso <= 0) return 0;
+    var p = Math.round((yTela - caixa.top - MARGEM - alturaPino / 2) / curso * 100);
+    return p < 0 ? 0 : (p > 100 ? 100 : p);
+  }
+  function enviarPosicao(p) {
+    if (p === enviada) return;
+    enviada = p; ultimoEnvio = new Date().getTime();
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/posicao', true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xhr.timeout = 3000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      ponto.className = xhr.status === 200 ? '' : 'erro';
+    };
+    xhr.send('p=' + p);
+  }
+  // Enquanto arrasta, manda no maximo 4 vezes por segundo; ao soltar, manda o ponto final
+  function moveBarra(yTela) {
+    posicao = posicaoDoDedo(yTela);
+    poePino(posicao);
+    var agora = new Date().getTime();
+    clearTimeout(esperaEnvio);
+    if (agora - ultimoEnvio >= 250) enviarPosicao(posicao);
+    else esperaEnvio = setTimeout(function () { enviarPosicao(posicao); }, 250 - (agora - ultimoEnvio));
+  }
+  function soltaBarra() {
+    clearTimeout(esperaEnvio);
+    barra.className = '';
+    enviarPosicao(posicao);
+  }
+  function dedoY(e) {
+    var t = (e.touches && e.touches.length) ? e.touches[0] : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e);
+    return t.clientY;
+  }
+  var mouseApertado = false;
+  barra.addEventListener('touchstart', function (e) { e.preventDefault(); barra.className = 'arrastando'; enviada = -1; moveBarra(dedoY(e)); }, false);
+  barra.addEventListener('touchmove', function (e) { e.preventDefault(); moveBarra(dedoY(e)); }, false);
+  barra.addEventListener('touchend', function (e) { e.preventDefault(); soltaBarra(); }, false);
+  barra.addEventListener('touchcancel', function () { soltaBarra(); }, false);
+  barra.addEventListener('mousedown', function (e) { e.preventDefault(); mouseApertado = true; barra.className = 'arrastando'; enviada = -1; moveBarra(e.clientY); }, false);
+  document.addEventListener('mousemove', function (e) { if (mouseApertado) moveBarra(e.clientY); }, false);
+  document.addEventListener('mouseup', function () { if (mouseApertado) { mouseApertado = false; soltaBarra(); } }, false);
 
   function tira(el, nome) { el.className = el.className.replace(new RegExp(' ' + nome, 'g'), ''); }
   function pisca(el, classe) {
@@ -167,6 +256,8 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
     var agora = new Date().getTime();
     if (agora - ultimoToque < 250) return; // toque e clique do mesmo dedo contam uma vez
     ultimoToque = agora;
+    var k = el.getAttribute('data-k');
+    if (k === 'sair') { posicao = 0; enviada = -1; poePino(0); } // a proxima musica comeca no inicio
     if (navigator.vibrate) { try { navigator.vibrate(25); } catch (e) {} }
     enviar(el);
   }
@@ -212,12 +303,16 @@ def ip_da_rede():
         s.close()
 
 
-def apertar(tecla):
+TRAVA = threading.Lock()  # um toque de cada vez, para as teclas não se misturarem
+
+
+def apertar(*teclas):
     try:
-        subprocess.run(["xdotool", "key", tecla], check=True, timeout=3)
+        with TRAVA:
+            subprocess.run(["xdotool", "key"] + list(teclas), check=True, timeout=3)
         return True
     except (OSError, subprocess.SubprocessError) as e:
-        print("Não consegui apertar a tecla %s: %s" % (tecla, e), flush=True)
+        print("Não consegui apertar a tecla %s: %s" % (" ".join(teclas), e), flush=True)
         return False
 
 
@@ -242,16 +337,32 @@ class Controle(BaseHTTPRequestHandler):
         else:
             self.responder(404, "não encontrado", "text/plain; charset=utf-8")
 
-    def do_POST(self):
-        if self.path.split("?", 1)[0] != "/tecla":
-            self.responder(404, "não encontrado", "text/plain; charset=utf-8")
-            return
+    def ler_campo(self, campo):
         try:
             tamanho = min(int(self.headers.get("Content-Length") or 0), 100)
         except ValueError:
             tamanho = 0
         corpo = self.rfile.read(tamanho).decode("utf-8", "ignore")
-        nome = (parse_qs(corpo).get("k") or [""])[0]
+        return (parse_qs(corpo).get(campo) or [""])[0]
+
+    def do_POST(self):
+        caminho = self.path.split("?", 1)[0]
+        if caminho == "/posicao":
+            valor = self.ler_campo("p")
+            if not re.match(r"^[0-9]{1,3}$", valor) or int(valor) > 100:
+                self.responder(400, "posição inválida", "text/plain; charset=utf-8")
+                return
+            digitos = "%03d" % int(valor)
+            if apertar("p", digitos[0], digitos[1], digitos[2]):
+                print("BARRA  ->  %d%% da letra" % int(valor), flush=True)
+                self.responder(200, "ok", "text/plain; charset=utf-8")
+            else:
+                self.responder(500, "erro", "text/plain; charset=utf-8")
+            return
+        if caminho != "/tecla":
+            self.responder(404, "não encontrado", "text/plain; charset=utf-8")
+            return
+        nome = self.ler_campo("k")
         tecla = TECLAS.get(nome)
         if not tecla:
             self.responder(400, "botão desconhecido", "text/plain; charset=utf-8")
