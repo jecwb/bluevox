@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Controle remoto do Repertório BlueVox (v2.11.1)
+Controle remoto do Repertório BlueVox (v2.11.3)
 
 Roda no PC que mostra a página do BlueVox (Linux com X11, como o Linux Mint MATE).
 O celular abre http://IP-DO-PC:8080 no navegador e vira um controle de TV:
-direcional com CIMA, OK e BAIXO, mais os botões SAIR e AUTO ROLAGEM.
+direcional com CIMA, OK e BAIXO, letra menor e maior nos lados,
+mais os botões SAIR e AUTO ROLAGEM.
 Cada toque vira uma tecla na página, com o xdotool, igual ao KDE Connect.
 
-Só estas 5 teclas podem ser apertadas. Nada que o celular mandar vira outro comando.
+Só estas 7 teclas podem ser apertadas. Nada que o celular mandar vira outro comando.
 Usa só o Python 3 que já vem no sistema. Passo a passo em CONTROLE-REMOTO.md.
 """
 import json
@@ -20,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 from urllib.parse import parse_qs
 
-VERSAO = "2.11.1"
+VERSAO = "2.11.3"
 PORTA = 8080
 
 # botão do celular -> tecla do xdotool (lista fechada)
@@ -30,6 +31,8 @@ TECLAS = {
     "enter": "Return",
     "sair": "h",
     "rolagem": "space",
+    "menor": "KP_Subtract",  # letra menor (tecla − do teclado numérico)
+    "maior": "KP_Add",       # letra maior (tecla + do teclado numérico)
 }
 
 PAGINA = r"""<!DOCTYPE html>
@@ -58,10 +61,14 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
 .b { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; color: #fff;
   -webkit-appearance: none; cursor: pointer; outline: none; }
 .b svg { display: block; width: 100%; height: 100%; pointer-events: none; }
-#cima, #baixo { left: 22%; width: 56%; height: 30%; border-radius: 40px; }
-#cima { top: 3%; }
-#baixo { bottom: 3%; }
-#cima svg, #baixo svg { width: 46%; height: 70%; margin: 0 auto; margin-top: 8%; }
+#cima, #baixo { left: 29%; width: 42%; height: 28%; border-radius: 40px; }
+#cima { top: 2%; }
+#baixo { bottom: 2%; }
+#cima svg, #baixo svg { width: 60%; height: 70%; margin: 0 auto; margin-top: 8%; }
+#menor, #maior { top: 29%; width: 27%; height: 42%; border-radius: 40px; }
+#menor { left: 2%; }
+#maior { right: 2%; }
+#menor svg, #maior svg { width: 80%; height: 60%; margin: 0 auto; }
 #ok { left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: #2563eb;
   box-shadow: 0 4px 0 #1e3a8a, 0 0 0 4px #0b1220; font-weight: bold; font-family: Arial, Helvetica, sans-serif; }
 .redondo { border-radius: 50%; box-shadow: 0 4px 0 rgba(0,0,0,.55), 0 0 0 3px #0b1220; }
@@ -70,7 +77,7 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
 .redondo svg { width: 56%; height: 56%; margin: 22% auto 0; }
 .legenda { position: absolute; text-align: center; color: #8b95a7; font-size: 14px; font-weight: bold; letter-spacing: 1px; }
 .b.toque { -webkit-transform: scale(0.92); transform: scale(0.92); -webkit-filter: brightness(1.35); filter: brightness(1.35); }
-#cima.toque, #baixo.toque { background: rgba(255,255,255,.12); }
+#cima.toque, #baixo.toque, #menor.toque, #maior.toque { background: rgba(255,255,255,.12); }
 .b.ok-flash { box-shadow: 0 0 0 5px #ffffff; }
 .b.erro-flash { box-shadow: 0 0 0 5px #ef4444; }
 </style>
@@ -81,7 +88,13 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
   <button class="b" id="cima" data-k="cima" aria-label="Cima">
     <svg viewBox="0 0 24 16"><path d="M12 1 L23 15 L1 15 Z" fill="#ffffff"/></svg>
   </button>
+  <button class="b" id="menor" data-k="menor" aria-label="Letra menor">
+    <svg viewBox="0 0 32 24"><text x="1" y="19" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#ffffff">A</text><path d="M15 13 H29" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/></svg>
+  </button>
   <button class="b" id="ok" data-k="enter" aria-label="Enter">OK</button>
+  <button class="b" id="maior" data-k="maior" aria-label="Letra maior">
+    <svg viewBox="0 0 32 24"><text x="0" y="21" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#ffffff">A</text><path d="M17 12 H30 M23.5 5.5 V18.5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/></svg>
+  </button>
   <button class="b" id="baixo" data-k="baixo" aria-label="Baixo">
     <svg viewBox="0 0 24 16"><path d="M12 15 L23 1 L1 1 Z" fill="#ffffff"/></svg>
   </button>

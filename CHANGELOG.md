@@ -2,7 +2,18 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.11.2 - 27/12/2026
+## v2.11.3 - 27/12/2026
+
+### Novo
+- **Letra maior e menor nos lados do controle do celular**: no direcional, A− à esquerda e A+ à direita (desenhados em SVG, como os outros).
+- **Teclas + e − na página** (também as do teclado numérico): mudam a letra um passo por toque, de 60% a 210% (60, 70, 80, 90, 100, 115, 135, 155, 180 e 210%), param nos limites sem dar a volta e ficam guardadas no aparelho. Funcionam na lista e na música, com aviso no alto da tela.
+- Na placa USB, "Letra maior" e "Letra menor" aparecem em Outras funções para quem quiser ensinar.
+
+### Mudou
+- controle.py aceita duas teclas a mais (+ e − do teclado numérico), sempre de uma lista fechada.
+- T e o botão 5 continuam trocando entre pequena, média e grande, e quem já tinha um tamanho guardado continua com ele.
+
+## v2.11.2 - 27/12/2026 (commit 0a0365c)
 
 ### Novo
 - **OK como pausa da rolagem**: dentro da música, com a auto rolagem ligada, Enter (o OK do controle do celular) pausa a letra. Enter de novo continua do mesmo ponto, na mesma velocidade e sem esperar. O aviso no alto da tela mostra "Pausado" e "Continuando".

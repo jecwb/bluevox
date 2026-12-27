@@ -1,6 +1,6 @@
 # Controle remoto pelo celular
 
-O celular vira um controle de TV: um direcional redondo com a seta para cima, o **OK** no meio e a seta para baixo, e embaixo dois botões redondos, **SAIR** (vermelho) e **AUTO ROLAGEM** (laranja). Não precisa instalar nada no celular, só abrir uma página no navegador.
+O celular vira um controle de TV: um direcional redondo com a seta para cima, o **OK** no meio, a seta para baixo e, nos lados, **A−** (letra menor) e **A+** (letra maior), e embaixo dois botões redondos, **SAIR** (vermelho) e **AUTO ROLAGEM** (laranja). Não precisa instalar nada no celular, só abrir uma página no navegador.
 
 Um programinha em Python fica rodando no PC que mostra a página do BlueVox. Cada toque no celular chega pela Wi-Fi e o programa aperta a tecla certa na página, com o xdotool, igual ao KDE Connect.
 
@@ -9,6 +9,7 @@ Funciona em Linux com X11, como o Linux Mint MATE. O celular e o PC precisam est
 ## O que cada botão faz
 
 - **Seta para cima e seta para baixo:** na lista, escolhem a música. Na música, rolam a letra. Com a auto rolagem ligada, a seta para cima acelera e a de baixo freia.
+- **A− e A+ (nos lados do OK):** letra menor e maior, um passo por toque, de 60% a 210%. O aparelho da TV guarda o tamanho.
 - **OK:** abre a música marcada. Na música, com a auto rolagem ligada, pausa a letra, e OK de novo continua.
 - **SAIR (porta com seta, vermelho):** volta para a lista.
 - **AUTO ROLAGEM (linhas com seta para baixo, laranja):** liga e desliga a rolagem no ritmo da música.
@@ -65,6 +66,6 @@ Depois de reiniciar, o controle já fica ligado. O endereço do celular fica ano
 
 ## Bom saber
 
-- Só as 5 teclas do controle podem ser apertadas. O programa não aceita outro comando.
+- Só as 7 teclas do controle podem ser apertadas (↑, ↓, Enter, H, Espaço e as teclas + e − do teclado numérico). O programa não aceita outro comando.
 - Quem estiver na mesma Wi-Fi e souber o endereço também consegue usar o controle. Numa rede de convidados aberta, deixe o programa desligado quando não estiver tocando.
 - O KDE Connect pode continuar instalado. Os dois funcionam juntos.

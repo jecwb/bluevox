@@ -2238,7 +2238,7 @@ html.tela-em-pe .music-name{font-size:30px}
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.11.2 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.11.3 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2854,6 +2854,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             if (document.getElementById('music-modal').style.display !== 'block') { tecladoNaLista(e, tecla); return; }
             if (tecla === 'h') { e.preventDefault(); if (!e.repeat) { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); } }
             else if (tecla === 't') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); }
+            else if (tecla === '+' || tecla === '-') { e.preventDefault(); mostrarAvisoBotao(mudarTamanhoLetra(tecla === '+' ? 1 : -1)); }
             else if (e.key === 'ArrowRight') { if (!e.repeat) { if (setlist.length) proximaMusica(); else vizinhaNoCatalogo(1); } }
             else if (e.key === 'ArrowLeft') { if (!e.repeat) { if (setlist.length) musicaAnterior(); else vizinhaNoCatalogo(-1); } }
             // v2.10.2: com a rolagem automática ligada, ↑ acelera e ↓ freia (Page Up / Page Down continuam rolando)
@@ -2947,7 +2948,9 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             ['home', '6. 🏠 Voltar para a lista'],
             ['avancar', '▶ Avançar: rola a letra e, no fim, vai para a próxima'],
             ['voltar', '◀ Voltar: rola para cima e, no início, volta uma'],
-            ['scroll', '📜 Liga e desliga o scroll automático']
+            ['scroll', '📜 Liga e desliga o scroll automático'],
+            ['letraMais', '🔠 Letra maior (um passo)'],
+            ['letraMenos', '🔡 Letra menor (um passo)']
         ];
         const ACOES_PRINCIPAIS = 6;
         const CONTROLES_PADRAO = {
@@ -3024,35 +3027,68 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             aviso._t = setTimeout(() => { aviso.style.display = 'none'; }, 1100);
         }
 
+        // T (botão 5) troca entre pequena, média e grande. Desde a v2.11.3, + e − mudam em passos menores.
         const TAMANHOS_LETRA = [['pequena', 0.8], ['média', 1], ['grande', 1.35]];
-        function nivelTamanhoLetra() {
+        const PASSOS_LETRA = [0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.35, 1.55, 1.8, 2.1];
+        function fatorLetra() {
+            const f = parseFloat(localStorage.getItem('fatorLetra'));
+            if (f > 0) {
+                // o passo mais perto (guarda contra valor estranho)
+                return PASSOS_LETRA.reduce((melhor, p) => Math.abs(p - f) < Math.abs(melhor - f) ? p : melhor, 1);
+            }
             const n = parseInt(localStorage.getItem('tamanhoLetraBotao'));
-            return n >= 0 && n < TAMANHOS_LETRA.length ? n : 1;
+            return n >= 0 && n < TAMANHOS_LETRA.length ? TAMANHOS_LETRA[n][1] : 1;
+        }
+        function nivelTamanhoLetra() {
+            const i = TAMANHOS_LETRA.findIndex(t => t[1] === fatorLetra());
+            return i >= 0 ? i : 1;
+        }
+        function guardarFatorLetra(f) {
+            localStorage.setItem('fatorLetra', String(f));
+            const i = TAMANHOS_LETRA.findIndex(t => t[1] === f);
+            if (i >= 0) localStorage.setItem('tamanhoLetraBotao', String(i));
+            else localStorage.removeItem('tamanhoLetraBotao');
         }
         function tamanhoBaseDaLetra() {
             if (modoPalco) return tamanhoFontePalco();
             return modoVisualizacaoAtual === 'paisagem' ? 22 : fonteRetrato();
         }
-        // Aplica a escolha do botão 5 por cima do tamanho normal do modo atual (média = como sempre foi)
+        function aplicarFatorAgora(f) {
+            const el = document.getElementById('lyrics-content');
+            if (el && document.getElementById('music-modal').style.display === 'block') {
+                const tamanho = Math.round(tamanhoBaseDaLetra() * f);
+                el.style.fontSize = tamanho + 'px';
+                tamanhoFonteBase = tamanho;
+            }
+        }
+        // Aplica a escolha guardada por cima do tamanho normal do modo atual (100% = como sempre foi)
         function aplicarTamanhoLetraBotao() {
             const el = document.getElementById('lyrics-content');
             if (!el) return;
-            const fator = TAMANHOS_LETRA[nivelTamanhoLetra()][1];
+            const fator = fatorLetra();
             if (fator === 1) return;
             const tamanho = Math.round(tamanhoBaseDaLetra() * fator);
             el.style.fontSize = tamanho + 'px';
             tamanhoFonteBase = tamanho;
         }
         function trocarTamanhoLetra() {
-            const n = (nivelTamanhoLetra() + 1) % TAMANHOS_LETRA.length;
-            localStorage.setItem('tamanhoLetraBotao', String(n));
-            const el = document.getElementById('lyrics-content');
-            if (el && document.getElementById('music-modal').style.display === 'block') {
-                const tamanho = Math.round(tamanhoBaseDaLetra() * TAMANHOS_LETRA[n][1]);
-                el.style.fontSize = tamanho + 'px';
-                tamanhoFonteBase = tamanho;
-            }
-            return 'Letra ' + TAMANHOS_LETRA[n][0];
+            const f = fatorLetra();
+            const novo = f < 1 ? 1 : (f < 1.35 ? 1.35 : 0.8);
+            guardarFatorLetra(novo);
+            aplicarFatorAgora(novo);
+            return 'Letra ' + TAMANHOS_LETRA.find(t => t[1] === novo)[0];
+        }
+        // direcao 1 = maior, -1 = menor. Para nos limites, sem dar a volta.
+        function mudarTamanhoLetra(direcao) {
+            const f = fatorLetra();
+            let i = PASSOS_LETRA.indexOf(f);
+            if (i < 0) i = PASSOS_LETRA.indexOf(1);
+            const j = Math.max(0, Math.min(PASSOS_LETRA.length - 1, i + direcao));
+            const novo = PASSOS_LETRA[j];
+            guardarFatorLetra(novo);
+            aplicarFatorAgora(novo);
+            const limite = j === i ? (direcao > 0 ? ' (máximo)' : ' (mínimo)') : '';
+            return (direcao > 0 ? 'A+ Letra maior: ' : 'A− Letra menor: ') + Math.round(novo * 100) + '%' + limite;
         }
 
         // Só rola. No fim (ou no início), avisa que o 3 (ou o 4) troca de música
@@ -3178,9 +3214,12 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             else if (tecla === 'ArrowRight' || (tecla === 'Enter' && !botaoComFoco)) acao = 'proxima';
             else if (tecla === 'h') acao = 'home';
             else if (tecla === 't') acao = 'letra';
+            else if (tecla === '+') acao = 'letraMais';
+            else if (tecla === '-') acao = 'letraMenos';
             if (!acao) return;
+            const ehLetra = acao === 'letra' || acao === 'letraMais' || acao === 'letraMenos';
             // Sem setlist e sem músicas na lista, as setas continuam rolando a página como sempre
-            if (!setlist.length && !itensCatalogo().length && acao !== 'letra') return;
+            if (!setlist.length && !itensCatalogo().length && !ehLetra) return;
             e.preventDefault();
             if (e.repeat && (acao === 'proxima' || acao === 'home' || acao === 'letra')) return;
             acaoNaLista(acao, true);
@@ -3189,6 +3228,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         function acaoNaLista(acao, porTeclado) {
             if (outraJanelaAberta()) return;
             if (acao === 'letra') { mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); return; }
+            if (acao === 'letraMais' || acao === 'letraMenos') { mostrarAvisoBotao(mudarTamanhoLetra(acao === 'letraMais' ? 1 : -1)); return; }
             if (!setlist.length) { acaoNoCatalogo(acao, porTeclado); return; }
             // Quem só tem os 2 pedais antigos (sem botão de abrir) continua abrindo a música com qualquer toque
             const temBotaoAbrir = porTeclado || !!controlesPedal.proxima;
@@ -3229,6 +3269,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 mostrarAvisoBotao((acao === 'proxima' ? '⏭️ ' : '⏮️ ') + nomeNoSetlist(indiceMusicaAtual));
             }
             else if (acao === 'letra') mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra());
+            else if (acao === 'letraMais' || acao === 'letraMenos') mostrarAvisoBotao(mudarTamanhoLetra(acao === 'letraMais' ? 1 : -1));
             else if (acao === 'home') { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); }
             else if (acao === 'scroll') toggleAutoScrollControle();
         }
@@ -7130,6 +7171,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Rolagem automática pelo controle (Espaço): começa em 2 segundos. Com ela ligada, ↑ acelera e ↓ freia, de 10 em 10%, e o aparelho guarda o ajuste
 • Controle remoto pelo navegador do celular (5 botões grandes): veja CONTROLE-REMOTO.md no GitHub
 • Com a rolagem automática ligada, Enter (o OK do controle) pausa, e Enter de novo continua do mesmo ponto
+• Teclas + e − (também as do teclado numérico): letra maior e menor em passos, de 60% a 210%, e o aparelho guarda
 • Monitor grande em pé (como no Raspberry): a letra fica maior e na largura toda, sozinha. O passo de girar a tela está no RASPBERRY.md
 • Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê
 • Também dá para ensinar uma tecla, se a placa funcionar como teclado
