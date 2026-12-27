@@ -2235,7 +2235,7 @@ html.tela-em-pe .setlist-item.selecionado-pedal{outline-width:6px;outline-offset
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.9.0 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.10.0 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2838,9 +2838,16 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         // ▶ Page Down ou ↓: rola a letra; no fim, um toque a mais vai para a próxima música
         // ◀ Page Up ou ↑: rola para cima; no início, um toque a mais volta para a música anterior
         // → e ←: trocam de música direto
+        // v2.10.0 (controle pelo celular, KDE Connect): H volta para a lista, T troca o tamanho da letra.
+        // Na lista: ↓ / Page Down e ↑ / Page Up escolhem a música, Enter ou → abre.
         document.addEventListener('keydown', e => {
-            if (document.getElementById('music-modal').style.display !== 'block' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-            if (e.key === 'ArrowRight') { if (!e.repeat) proximaMusica(); }
+            if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            const tecla = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
+            if (document.getElementById('music-modal').style.display !== 'block') { tecladoNaLista(e, tecla); return; }
+            if (tecla === 'h') { e.preventDefault(); if (!e.repeat) { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); } }
+            else if (tecla === 't') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); }
+            else if (e.key === 'ArrowRight') { if (!e.repeat) proximaMusica(); }
             else if (e.key === 'ArrowLeft') { if (!e.repeat) musicaAnterior(); }
             else if (e.key === 'PageDown' || e.key === 'ArrowDown') { e.preventDefault(); pedalAvancar(e.repeat); }
             else if (e.key === 'PageUp' || e.key === 'ArrowUp') { e.preventDefault(); pedalVoltar(e.repeat); }
@@ -3086,12 +3093,31 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         // Com a lista na tela
-        function acaoNaLista(acao) {
+        // Teclado com a lista na tela (celular pelo KDE Connect, teclado ou pedal Bluetooth)
+        function tecladoNaLista(e, tecla) {
+            if (outraJanelaAberta()) return;
+            const ativo = document.activeElement;
+            const botaoComFoco = ativo && ativo !== document.body && /^(BUTTON|A)$/.test(ativo.tagName);
+            let acao = null;
+            if (tecla === 'ArrowDown' || tecla === 'PageDown') acao = 'descer';
+            else if (tecla === 'ArrowUp' || tecla === 'PageUp') acao = 'subir';
+            else if (tecla === 'ArrowRight' || (tecla === 'Enter' && !botaoComFoco)) acao = 'proxima';
+            else if (tecla === 'h') acao = 'home';
+            else if (tecla === 't') acao = 'letra';
+            if (!acao) return;
+            // Sem setlist, as setas continuam rolando a página como sempre
+            if (!setlist.length && acao !== 'letra' && acao !== 'home') return;
+            e.preventDefault();
+            if (e.repeat && (acao === 'proxima' || acao === 'home' || acao === 'letra')) return;
+            acaoNaLista(acao, true);
+        }
+
+        function acaoNaLista(acao, porTeclado) {
             if (outraJanelaAberta()) return;
             if (acao === 'letra') { mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); return; }
             if (!setlist.length) { mostrarAvisoBotao('Setlist vazio'); return; }
             // Quem só tem os 2 pedais antigos (sem botão de abrir) continua abrindo a música com qualquer toque
-            const temBotaoAbrir = !!controlesPedal.proxima;
+            const temBotaoAbrir = porTeclado || !!controlesPedal.proxima;
             if (!temBotaoAbrir && acao !== 'scroll') {
                 const pos = selecaoLista >= 0 && selecaoLista < setlist.length ? selecaoLista : posicaoInicialDaLista();
                 limparSelecaoLista();
@@ -6964,6 +6990,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Padrão dos 6 botões: 1 rola para baixo, 2 rola para cima, 3 próxima música, 4 música anterior, 5 tamanho da letra (pequena, média, grande), 6 volta para a lista
 • Na lista: 1 e 2 escolhem a música do setlist e 3 abre
 • A cada toque, o nome do que o botão fez aparece no alto da tela
+• Pelo teclado (ou pelo celular com o KDE Connect): na lista, ↓ e ↑ escolhem a música e Enter (ou →) abre. Na música, H volta para a lista e T troca o tamanho da letra
 • Monitor grande em pé (como no Raspberry): a letra fica maior e na largura toda, sozinha. O passo de girar a tela está no RASPBERRY.md
 • Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê
 • Também dá para ensinar uma tecla, se a placa funcionar como teclado

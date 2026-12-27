@@ -2,7 +2,19 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.9.0 - 26/12/2026
+## v2.10.0 - 27/12/2026
+
+### Novo
+- **Navegação completa pelo teclado**, para controlar a página pelo celular (KDE Connect) ou por qualquer teclado:
+  - Na lista: ↓ ou Page Down desce a escolha, ↑ ou Page Up sobe, Enter ou → abre a música escolhida.
+  - Na música: **H** volta para a lista (com a música atual marcada) e **T** troca o tamanho da letra (pequena, média, grande).
+  - O nome do que cada tecla fez aparece no alto da tela, como nos botões da placa USB.
+
+### Mudou
+- As teclas que já existiam na música continuam iguais: ↓ e ↑ (ou Page Down e Page Up) rolam a letra, → e ← trocam de música, Espaço liga o scroll e Esc fecha.
+- Com um botão da tela selecionado, o Enter continua apertando o botão. Digitando num campo, as teclas não mexem na lista. Sem setlist, as setas rolam a página como antes.
+
+## v2.9.0 - 26/12/2026 (commit 9beb25f)
 
 ### Novo
 - **Monitor grande em pé** (como o do Raspberry, 1080 x 1920): a página percebe sozinha.
