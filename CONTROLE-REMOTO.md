@@ -54,6 +54,8 @@ gio set "$DESK/controle-bluevox.desktop" metadata::trusted true
 
 - **Na primeira vez**, como a janela da TV é nova, a página pede a senha da banda e você toca em **Update do Repertório**. Use teclado e mouse só nessa vez.
 - **Sair da tela cheia:** Alt+F4 fecha a página. Fechar a janela do terminal (que fica minimizada) desliga o controle.
+- **Em qual monitor:** a página abre no **HDMI-1**. O terminal mostra a lista de monitores numerada (por exemplo `1: VGA-1` e `2: HDMI-1`). Para trocar, mude a linha `MONITOR="HDMI-1"` no começo do `~/bluevox-controle/iniciar.sh` para o nome ou o número da lista, ou ponha no atalho: `Exec=sh .../iniciar.sh 1`. Se o monitor não existir, abre no principal e avisa.
+- **Com Firefox**, para mudar de monitor é preciso o wmctrl: `sudo apt install wmctrl`.
 
 ## 2. No celular
 

@@ -2,7 +2,15 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.11.4 - 27/12/2026
+## v2.11.5 - 27/12/2026
+
+### Mudou
+- **iniciar.sh abre a página no monitor da TV**: por padrão no HDMI-1. Lê os monitores do `xrandr --listmonitors`, mostra a lista numerada no terminal e abre a janela na posição e no tamanho daquele monitor antes da tela cheia.
+  - Para trocar, mude `MONITOR="HDMI-1"` no começo do script ou passe o nome ou o número no atalho (`iniciar.sh 1`, `iniciar.sh VGA-1`).
+  - Se o monitor não existir, abre no principal e avisa no terminal.
+  - No Firefox, que abre no principal, o script muda a janela de tela com o wmctrl (se não tiver, avisa como instalar).
+
+## v2.11.4 - 27/12/2026 (commit 455aae1)
 
 ### Corrigido
 - **A− e A+ do controle do celular agora usam as teclas D e A**, que chegam na página do mesmo jeito que o H do SAIR. A página também aceita + e − do teclado comum e do numérico (pelo código da tecla) e o =.
