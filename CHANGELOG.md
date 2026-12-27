@@ -2,7 +2,16 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.10.2 - 27/12/2026
+## v2.11.0 - 27/12/2026
+
+### Novo
+- **Controle remoto pelo navegador do celular** (`controle-remoto/controle.py`): um programa em Python, só com o que já vem no sistema, roda no PC da TV e mostra no celular 5 botões grandes em cruz: CIMA, BAIXO, ENTER, SAIR e AUTO ROLAGEM.
+  - Cada toque aperta a tecla certa na página com o xdotool (↑, ↓, Enter, H e Espaço). Só essas 5 teclas são aceitas.
+  - Página feita para celular antigo: botões grandes e coloridos, fundo preto, sem zoom ao tocar, vibra no toque e avisa quando o PC não responde. Dá para salvar na tela inicial.
+  - O terminal mostra o endereço para digitar no celular.
+- **CONTROLE-REMOTO.md**: passo a passo para baixar, ligar, liberar a porta no firewall, ligar sozinho com o PC e salvar o atalho no celular.
+
+## v2.10.2 - 27/12/2026 (commit 766ee4e)
 
 ### Mudou
 - **Rolagem no ritmo (♪) mais rápida**: agora a letra inteira passa no tempo estimado da música, em vez de só chegar à última tela. Assim a linha cantada fica no alto da tela e não vai descendo. Na prática, fica de 1,5 a 2 vezes mais rápida que antes, conforme o tamanho da letra.
