@@ -2238,7 +2238,7 @@ html.tela-em-pe .music-name{font-size:30px}
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.11.1 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.11.2 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2861,6 +2861,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             else if (e.key === 'PageDown' || e.key === 'ArrowDown') { e.preventDefault(); pedalAvancar(e.repeat); }
             else if (e.key === 'PageUp' || e.key === 'ArrowUp') { e.preventDefault(); pedalVoltar(e.repeat); }
             else if (e.key === ' ') { e.preventDefault(); if (!e.repeat) toggleAutoScrollControle(); }
+            else if (e.key === 'Enter') { if (autoScrollAtivo) { e.preventDefault(); if (!e.repeat) pausarOuContinuarRolagem(); } }
             else if (e.key === 'Escape') fecharModal();
         });
 
@@ -4549,10 +4550,31 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             try { toggleAutoScroll(); } finally { inicioRapidoRolagem = false; }
             mostrarAvisoBotao(autoScrollAtivo ? '📜 Rolagem ligada: ' + textoVelocidadeRolagem() : '📜 Rolagem desligada');
         }
-        function esperaRolagem() { return inicioRapidoRolagem ? 2000 : 10000; }
+        function esperaRolagem() { return retomandoRolagem ? 0 : (inicioRapidoRolagem ? 2000 : 10000); }
+
+        // v2.11.2: com a rolagem ligada, OK (Enter) pausa; OK de novo continua do mesmo ponto e na mesma velocidade
+        let rolagemPausada = false;
+        let retomandoRolagem = false;
+        function pausarOuContinuarRolagem() {
+            if (!autoScrollAtivo) return;
+            const botao = document.getElementById('scroll-toggle');
+            if (!rolagemPausada) {
+                rolagemPausada = true;
+                pararAutoScroll();
+                if (botao) botao.innerHTML = '⏸️ Pausado';
+                mostrarAvisoBotao('⏸ Pausado');
+            } else {
+                rolagemPausada = false;
+                retomandoRolagem = true;
+                try { iniciarAutoScroll(); } finally { retomandoRolagem = false; }
+                if (botao) botao.innerHTML = '⏳ Scroll';
+                mostrarAvisoBotao('▶ Continuando: ' + textoVelocidadeRolagem());
+            }
+        }
 
         function toggleAutoScroll() {
             autoScrollAtivo = !autoScrollAtivo;
+            rolagemPausada = false;
             const botao = document.getElementById('scroll-toggle');
             const controlesVelocidade = document.getElementById('speed-controls');
             
@@ -4633,8 +4655,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             // Atualizar o display da velocidade
             atualizarDisplayVelocidade();
             
-            // Reiniciar scroll se estiver ativo
-            if (autoScrollAtivo) {
+            // Reiniciar scroll se estiver ativo (e não pausado)
+            if (autoScrollAtivo && !rolagemPausada) {
                 pararAutoScroll();
                 iniciarAutoScroll();
             }
@@ -4655,7 +4677,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             if (!lyricsContent || !modalBody) return;
             
             // Verificar se já chegou ao final
-            if (modalBody.scrollTop >= lyricsContent.scrollHeight - modalBody.clientHeight) {
+            if (!retomandoRolagem && modalBody.scrollTop >= lyricsContent.scrollHeight - modalBody.clientHeight) {
                 // Se estiver no final, voltar para o topo
                 modalBody.scrollTop = 0;
             }
@@ -4718,6 +4740,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         function encerrarAutoScrollNoFim() {
             pararAutoScroll();
             autoScrollAtivo = false;
+            rolagemPausada = false;
             const scrollToggle = document.getElementById('scroll-toggle');
             if (scrollToggle) {
                 scrollToggle.classList.remove('active');
@@ -5829,6 +5852,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             
             // Resetar controles de scroll
             autoScrollAtivo = false;
+            rolagemPausada = false;
             pararAutoScroll();
             const scrollToggle = document.getElementById('scroll-toggle');
             if (scrollToggle) {
@@ -5910,6 +5934,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 pararAutoScroll();
                 autoScrollAtivo = false;
             }
+            rolagemPausada = false;
             
             // Parar metrônomo se estiver ativo
             if (metronomeAtivo) {
@@ -7104,6 +7129,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Sem setlist, isso vale para a lista geral do repertório, e → e ← seguem a ordem da lista
 • Rolagem automática pelo controle (Espaço): começa em 2 segundos. Com ela ligada, ↑ acelera e ↓ freia, de 10 em 10%, e o aparelho guarda o ajuste
 • Controle remoto pelo navegador do celular (5 botões grandes): veja CONTROLE-REMOTO.md no GitHub
+• Com a rolagem automática ligada, Enter (o OK do controle) pausa, e Enter de novo continua do mesmo ponto
 • Monitor grande em pé (como no Raspberry): a letra fica maior e na largura toda, sozinha. O passo de girar a tela está no RASPBERRY.md
 • Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê
 • Também dá para ensinar uma tecla, se a placa funcionar como teclado

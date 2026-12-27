@@ -2,7 +2,15 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.11.1 - 27/12/2026
+## v2.11.2 - 27/12/2026
+
+### Novo
+- **OK como pausa da rolagem**: dentro da música, com a auto rolagem ligada, Enter (o OK do controle do celular) pausa a letra. Enter de novo continua do mesmo ponto, na mesma velocidade e sem esperar. O aviso no alto da tela mostra "Pausado" e "Continuando".
+  - Pausada, CIMA e BAIXO ainda ajustam a velocidade. AUTO ROLAGEM desliga, e SAIR volta para a lista.
+  - Na lista, Enter continua abrindo a música. Sem a rolagem ligada, Enter na música não faz nada.
+- Só a página mudou: o programa do controle (controle.py), a placa USB, o pedal e o KDE Connect ficam como estavam.
+
+## v2.11.1 - 27/12/2026 (commit 2b3da87)
 
 ### Mudou
 - **Controle remoto do celular com cara de controle de TV**: direcional redondo com a seta para cima, o **OK** no meio e a seta para baixo, e embaixo os botões redondos **SAIR** (vermelho, porta com seta) e **AUTO ROLAGEM** (laranja, linhas com seta para baixo).

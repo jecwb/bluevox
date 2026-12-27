@@ -9,7 +9,7 @@ Funciona em Linux com X11, como o Linux Mint MATE. O celular e o PC precisam est
 ## O que cada botão faz
 
 - **Seta para cima e seta para baixo:** na lista, escolhem a música. Na música, rolam a letra. Com a auto rolagem ligada, a seta para cima acelera e a de baixo freia.
-- **OK:** abre a música marcada.
+- **OK:** abre a música marcada. Na música, com a auto rolagem ligada, pausa a letra, e OK de novo continua.
 - **SAIR (porta com seta, vermelho):** volta para a lista.
 - **AUTO ROLAGEM (linhas com seta para baixo, laranja):** liga e desliga a rolagem no ritmo da música.
 
