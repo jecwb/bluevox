@@ -2,7 +2,14 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.13.1 - 27/12/2026
+## v2.13.2 - 27/12/2026
+
+### Novo
+- **Velocidade da auto rolagem no controle do celular**: dois botões pequenos no topo, com um velocímetro (agulha para a esquerda = mais devagar, para a direita = mais rápido). Cada toque muda 10%, de 50% a 300%, guardado no aparelho, e a TV mostra a velocidade.
+  - Com a rolagem ligada, muda na hora. Desligada (ou na lista), só ajusta e mostra, para a próxima vez.
+- Na página, R (rápido) e L (lento) fazem o mesmo. CIMA e BAIXO com a rolagem ligada continuam mudando a velocidade, como antes.
+
+## v2.13.1 - 27/12/2026 (commit 7b25dac)
 
 ### Corrigido
 - **Barra roxa com a auto rolagem ligada**: arrastar para voltar ou avançar agora leva a letra para o ponto escolhido e a rolagem continua dali, na mesma velocidade. Antes, a auto rolagem escrevia a posição dela a cada instante e cortava o pulo suave, então a letra quase não saía do lugar.

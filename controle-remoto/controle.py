@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Controle remoto do Repertório BlueVox (v2.13.0)
+Controle remoto do Repertório BlueVox (v2.13.2)
 
 Roda no PC que mostra a página do BlueVox (Linux com X11, como o Linux Mint MATE).
 O celular abre http://IP-DO-PC:8080 no navegador e vira um controle de TV:
 direcional com CIMA, OK e BAIXO, letra menor e maior nos lados,
 mais os botões SAIR e AUTO ROLAGEM, uma barra para arrastar e pular na letra
 e, do outro lado, micro botões de metrônomo, VS e baquetas (o som sai do PC).
+No topo, dois botões pequenos deixam a auto rolagem mais devagar ou mais rápida.
 Cada toque vira uma tecla na página, com o xdotool, igual ao KDE Connect.
 
-Só estas 10 teclas podem ser apertadas. Nada que o celular mandar vira outro comando.
+Só estas 12 teclas podem ser apertadas. Nada que o celular mandar vira outro comando.
 A barra manda só um número de 0 a 100, que vira as teclas P e 3 dígitos (P047 = 47%).
 Usa só o Python 3 que já vem no sistema. Passo a passo em CONTROLE-REMOTO.md.
 """
@@ -25,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 from urllib.parse import parse_qs
 
-VERSAO = "2.13.0"
+VERSAO = "2.13.2"
 PORTA = 8080
 
 # botão do celular -> tecla do xdotool (lista fechada)
@@ -40,6 +41,8 @@ TECLAS = {
     "metronomo": "m",  # v2.13.0: metrônomo no BPM da música
     "vs": "v",         # v2.13.0: toca ou para o VS
     "baquetas": "b",   # v2.13.0: contagem de 4 baquetas no BPM da música
+    "devagar": "l",    # v2.13.2: auto rolagem mais devagar (L de lento)
+    "rapido": "r",     # v2.13.2: auto rolagem mais rápida (R de rápido)
 }
 
 PAGINA = r"""<!DOCTYPE html>
@@ -88,6 +91,9 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
 #metronomo { background: #0891b2; }
 #vs { background: #16a34a; }
 #baquetas { background: #db2777; }
+#devagar, #rapido { background: #d97706; }
+.vel { border-radius: 14px; box-shadow: 0 3px 0 rgba(0,0,0,.55), 0 0 0 2px #0b1220; }
+.vel svg { width: 70%; height: 80%; margin: 4% auto 0; }
 #barra { position: absolute; border-radius: 22px; background: #111827;
   box-shadow: 0 0 0 3px #1f2937 inset; }
 #trilho { position: absolute; left: 50%; width: 6px; margin-left: -3px; top: 34px; bottom: 34px;
@@ -139,6 +145,20 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
     <path d="M14 16 L18 20 L22 16"/>
   </svg>
 </button>
+<button class="b vel" id="devagar" data-k="devagar" aria-label="Rolagem mais devagar">
+  <svg viewBox="0 0 32 20" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 17 A12 12 0 0 1 28 17"/>
+    <path d="M16 17 L8 9"/>
+    <circle cx="16" cy="17" r="1.8" fill="#ffffff"/>
+  </svg>
+</button>
+<button class="b vel" id="rapido" data-k="rapido" aria-label="Rolagem mais rapida">
+  <svg viewBox="0 0 32 20" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 17 A12 12 0 0 1 28 17"/>
+    <path d="M16 17 L24 9"/>
+    <circle cx="16" cy="17" r="1.8" fill="#ffffff"/>
+  </svg>
+</button>
 <div id="micro"></div>
 <button class="b mini" id="metronomo" data-k="metronomo" aria-label="Metronomo">
   <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -188,11 +208,17 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070a; color: #f
     var sw = Math.min(72, Math.max(46, Math.round(L * 0.14))); // micro botoes na esquerda
     var area = L - bw - sw - 4 * m;                     // espaco do direcional e dos botoes
     var cx = 2 * m + sw + area / 2;
-    var d = Math.min(area * 0.98, A * 0.56);
-    var topo = 40 + Math.max(0, (A * 0.62 - d - 40) / 2);
+    // dois botoes pequenos no topo: rolagem mais devagar e mais rapida
+    var hv = Math.max(36, Math.min(48, Math.round(A * 0.06)));
+    var wv = Math.min(84, Math.round(area * 0.42));
+    px(document.getElementById('devagar'), cx - 6 - wv, 40, wv, hv);
+    px(document.getElementById('rapido'), cx + 6, 40, wv, hv);
+    var base = 40 + hv + 10;
+    var r = Math.min(area * 0.33, A * 0.17);
+    var d = Math.min(area * 0.98, A * 0.56, A - base - r - 64);
+    var topo = base + Math.max(0, (A * 0.62 - d - base) / 2);
     px(document.getElementById('dpad'), cx - d / 2, topo, d, d);
     document.getElementById('ok').style.fontSize = Math.round(d * 0.12) + 'px';
-    var r = Math.min(area * 0.33, A * 0.17);
     var y = topo + d + Math.max(16, (A - topo - d - r - 34) / 2);
     var xs = cx - r - area * 0.06, xr = cx + area * 0.06;
     px(document.getElementById('sair'), xs, y, r, r);

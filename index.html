@@ -2238,7 +2238,7 @@ html.tela-em-pe .music-name{font-size:30px}
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.13.1 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.13.2 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2874,6 +2874,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             }
             // v2.13.0: micro botões do controle do celular (M metrônomo, V VS, B baquetas)
             if (tecla === 'm' || tecla === 'v' || tecla === 'b') { e.preventDefault(); if (!e.repeat) somPeloControle(tecla); return; }
+            // v2.13.2: R (rápido) e L (lento) mudam a velocidade da auto rolagem, ligada ou não
+            if (tecla === 'r' || tecla === 'l') { e.preventDefault(); ajustarVelocidadeRolagem(tecla === 'r' ? 1 : -1); return; }
             if (tecla === 'h') { e.preventDefault(); if (!e.repeat) { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); } }
             else if (tecla === 't') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); }
             else if (tecla === '+' || tecla === '-') { e.preventDefault(); mostrarAvisoBotao(mudarTamanhoLetra(tecla === '+' ? 1 : -1)); }
@@ -3312,6 +3314,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         function tecladoNaLista(e, tecla) {
             if (outraJanelaAberta()) return;
             if (tecla === 'm' || tecla === 'v' || tecla === 'b') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🎵 Abra uma música primeiro'); return; }
+            if (tecla === 'r' || tecla === 'l') { e.preventDefault(); ajustarVelocidadeRolagem(tecla === 'r' ? 1 : -1); return; }
             const ativo = document.activeElement;
             const botaoComFoco = ativo && ativo !== document.body && /^(BUTTON|A)$/.test(ativo.tagName);
             let acao = null;
@@ -7279,6 +7282,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Controle remoto pelo navegador do celular (5 botões grandes): veja CONTROLE-REMOTO.md no GitHub
 • Com a rolagem automática ligada, Enter (o OK do controle) pausa, e Enter de novo continua do mesmo ponto
 • Teclas + e − (também as do teclado numérico, ou A e D): letra maior e menor em passos, de 60% a 210%, e o aparelho guarda
+• Velocidade da auto rolagem pelo controle do celular (teclas R mais rápido e L mais devagar), ligada ou não
 • Micro botões do controle do celular (teclas M, V e B): metrônomo no BPM da música, VS e baquetas (contagem de 4 no BPM)
 • Barra do controle do celular: arraste para pular para qualquer ponto da letra (a TV recebe P e o número, como P047 para 47%)
 • Monitor grande em pé (como no Raspberry): a letra fica maior e na largura toda, sozinha. O passo de girar a tela está no RASPBERRY.md
