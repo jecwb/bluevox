@@ -10,7 +10,7 @@ Funciona em Linux com X11, como o Linux Mint MATE. O celular e o PC precisam est
 
 - **Seta para cima e seta para baixo:** na lista, escolhem a música. Na música, rolam a letra. Com a auto rolagem ligada, a seta para cima acelera e a de baixo freia.
 - **A− e A+ (nos lados do OK):** letra menor e maior, um passo por toque, de 60% a 210%. O aparelho da TV guarda o tamanho.
-- **Barra roxa à direita:** arraste o dedo para pular para qualquer ponto da letra, do INÍCIO (em cima) ao FIM (embaixo). Serve para quando o vocalista se perde. O número no pino mostra a porcentagem. Ela mostra o último ponto escolhido, não acompanha a letra sozinha, e volta para o início quando você toca em SAIR.
+- **Barra roxa à direita:** arraste o dedo para pular para qualquer ponto da letra, do INÍCIO (em cima) ao FIM (embaixo). Serve para quando o vocalista se perde. O número no pino mostra a porcentagem. Funciona também com a auto rolagem ligada: a letra pula e a rolagem continua dali. Ela mostra o último ponto escolhido, não acompanha a letra sozinha, e volta para o início quando você toca em SAIR.
 - **Micro botões à esquerda (só símbolos), com a música aberta. O som sai do PC da TV:**
   - **Metrônomo (azul):** liga e desliga no BPM da música.
   - **Fone (verde):** toca o VS, com a contagem de 5 de sempre; de novo para. Se a música não tiver VS, a TV avisa "VS não disponível".

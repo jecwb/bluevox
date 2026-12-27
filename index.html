@@ -2238,7 +2238,7 @@ html.tela-em-pe .music-name{font-size:30px}
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.13.0 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.13.1 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2970,6 +2970,10 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
         }
 
         function rolarPara(body, destino) {
+            // v2.13.1: com a auto rolagem andando, o pulo é na hora. A rolagem escreve a posição a cada
+            // instante e cortava a rolagem suave, então a barra, as setas e o pedal quase não mexiam.
+            // Assim ela vê o pulo e continua dali, na mesma velocidade.
+            if (scrollInterval) { body.scrollTop = destino; return; }
             if (typeof body.scrollTo === 'function') {
                 try { body.scrollTo({ top: destino, behavior: 'smooth' }); return; } catch (e) {}
             }

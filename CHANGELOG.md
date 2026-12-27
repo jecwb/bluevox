@@ -2,7 +2,13 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.13.0 - 27/12/2026
+## v2.13.1 - 27/12/2026
+
+### Corrigido
+- **Barra roxa com a auto rolagem ligada**: arrastar para voltar ou avançar agora leva a letra para o ponto escolhido e a rolagem continua dali, na mesma velocidade. Antes, a auto rolagem escrevia a posição dela a cada instante e cortava o pulo suave, então a letra quase não saía do lugar.
+- Vale também para os botões de rolar do pedal e da placa USB quando a auto rolagem está ligada. Sem a auto rolagem, o pulo continua suave como antes.
+
+## v2.13.0 - 27/12/2026 (commit 72ec4bf)
 
 ### Novo
 - **Micro botões no controle do celular**, à esquerda do direcional, só com símbolos:
