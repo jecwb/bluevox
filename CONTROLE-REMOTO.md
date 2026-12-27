@@ -31,6 +31,30 @@ O terminal mostra o endereço para o celular, por exemplo `http://192.168.0.10:8
 
 Para atualizar o programa depois: feche o programa (Ctrl+C), rode de novo a linha do `wget`, ligue o programa outra vez e recarregue a página no celular.
 
+## 1b. Atalho que abre tudo (TV em tela cheia e controle)
+
+O `iniciar.sh` abre a página das letras em tela cheia e liga o controle. Se já estiverem abertos, fecha os dois e abre de novo. Ele usa o Chrome ou o Chromium se tiver, senão o Firefox, sempre numa janela só da TV (as outras janelas do navegador continuam como estão).
+
+```
+wget -O ~/bluevox-controle/iniciar.sh https://raw.githubusercontent.com/jecwb/bluevox/main/controle-remoto/iniciar.sh
+chmod +x ~/bluevox-controle/iniciar.sh
+DESK=$(xdg-user-dir DESKTOP)
+cat > "$DESK/controle-bluevox.desktop" <<FIM
+[Desktop Entry]
+Type=Application
+Name=BlueVox na TV
+Comment=Abre as letras em tela cheia e liga o controle do celular
+Exec=sh $HOME/bluevox-controle/iniciar.sh
+Icon=input-gaming
+Terminal=true
+FIM
+chmod +x "$DESK/controle-bluevox.desktop"
+gio set "$DESK/controle-bluevox.desktop" metadata::trusted true
+```
+
+- **Na primeira vez**, como a janela da TV é nova, a página pede a senha da banda e você toca em **Update do Repertório**. Use teclado e mouse só nessa vez.
+- **Sair da tela cheia:** Alt+F4 fecha a página. Fechar a janela do terminal (que fica minimizada) desliga o controle.
+
 ## 2. No celular
 
 1. Abra o navegador (Chrome) e digite o endereço que apareceu no terminal.
@@ -66,6 +90,6 @@ Depois de reiniciar, o controle já fica ligado. O endereço do celular fica ano
 
 ## Bom saber
 
-- Só as 7 teclas do controle podem ser apertadas (↑, ↓, Enter, H, Espaço e as teclas + e − do teclado numérico). O programa não aceita outro comando.
+- Só as 7 teclas do controle podem ser apertadas (↑, ↓, Enter, H, Espaço, A e D). O programa não aceita outro comando. No terminal aparece cada toque e a tecla enviada, por exemplo `MAIOR  ->  tecla a`.
 - Quem estiver na mesma Wi-Fi e souber o endereço também consegue usar o controle. Numa rede de convidados aberta, deixe o programa desligado quando não estiver tocando.
 - O KDE Connect pode continuar instalado. Os dois funcionam juntos.

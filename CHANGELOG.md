@@ -2,7 +2,19 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.11.3 - 27/12/2026
+## v2.11.4 - 27/12/2026
+
+### Corrigido
+- **A− e A+ do controle do celular agora usam as teclas D e A**, que chegam na página do mesmo jeito que o H do SAIR. A página também aceita + e − do teclado comum e do numérico (pelo código da tecla) e o =.
+- No terminal do controle, cada toque mostra a tecla enviada (por exemplo `MAIOR  ->  tecla a`).
+
+### Novo
+- **controle-remoto/iniciar.sh**: abre a página das letras em tela cheia na TV e liga o controle. Se já estiverem abertos, fecha os dois e abre de novo.
+  - Usa Chrome, Chromium ou Brave se tiver, senão Firefox, sempre num perfil só da TV, para não fechar outras janelas do navegador.
+  - Deixa a janela da página na frente (para as teclas chegarem nela) e minimiza o terminal.
+- CONTROLE-REMOTO.md explica como trocar o atalho da área de trabalho para o iniciar.sh.
+
+## v2.11.3 - 27/12/2026 (commit 8fa4391)
 
 ### Novo
 - **Letra maior e menor nos lados do controle do celular**: no direcional, A− à esquerda e A+ à direita (desenhados em SVG, como os outros).

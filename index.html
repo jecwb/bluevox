@@ -2238,7 +2238,7 @@ html.tela-em-pe .music-name{font-size:30px}
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.11.3 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.11.4 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2850,7 +2850,10 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
                 && document.getElementById('music-modal').style.display !== 'block') {
                 e.target.blur();
             } else if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
-            const tecla = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
+            let tecla = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
+            // v2.11.4: letra maior e menor também por A e D (o controle do celular usa essas) e pelo teclado numérico
+            if (e.code === 'NumpadAdd' || tecla === 'a' || tecla === '=') tecla = '+';
+            else if (e.code === 'NumpadSubtract' || tecla === 'd') tecla = '-';
             if (document.getElementById('music-modal').style.display !== 'block') { tecladoNaLista(e, tecla); return; }
             if (tecla === 'h') { e.preventDefault(); if (!e.repeat) { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); } }
             else if (tecla === 't') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); }
@@ -7171,7 +7174,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Rolagem automática pelo controle (Espaço): começa em 2 segundos. Com ela ligada, ↑ acelera e ↓ freia, de 10 em 10%, e o aparelho guarda o ajuste
 • Controle remoto pelo navegador do celular (5 botões grandes): veja CONTROLE-REMOTO.md no GitHub
 • Com a rolagem automática ligada, Enter (o OK do controle) pausa, e Enter de novo continua do mesmo ponto
-• Teclas + e − (também as do teclado numérico): letra maior e menor em passos, de 60% a 210%, e o aparelho guarda
+• Teclas + e − (também as do teclado numérico, ou A e D): letra maior e menor em passos, de 60% a 210%, e o aparelho guarda
 • Monitor grande em pé (como no Raspberry): a letra fica maior e na largura toda, sozinha. O passo de girar a tela está no RASPBERRY.md
 • Em "Cores e ajustes" > Pedal USB, toque em Ensinar e aperte o pedal para escolher qual botão faz o quê
 • Também dá para ensinar uma tecla, se a placa funcionar como teclado

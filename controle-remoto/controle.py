@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Controle remoto do Repertório BlueVox (v2.11.3)
+Controle remoto do Repertório BlueVox (v2.11.4)
 
 Roda no PC que mostra a página do BlueVox (Linux com X11, como o Linux Mint MATE).
 O celular abre http://IP-DO-PC:8080 no navegador e vira um controle de TV:
@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 from urllib.parse import parse_qs
 
-VERSAO = "2.11.3"
+VERSAO = "2.11.4"
 PORTA = 8080
 
 # botão do celular -> tecla do xdotool (lista fechada)
@@ -31,8 +31,8 @@ TECLAS = {
     "enter": "Return",
     "sair": "h",
     "rolagem": "space",
-    "menor": "KP_Subtract",  # letra menor (tecla − do teclado numérico)
-    "maior": "KP_Add",       # letra maior (tecla + do teclado numérico)
+    "menor": "d",  # letra menor (D de diminuir; v2.11.4 trocou o − do teclado numérico)
+    "maior": "a",  # letra maior (A de aumentar; v2.11.4 trocou o + do teclado numérico)
 }
 
 PAGINA = r"""<!DOCTYPE html>
@@ -257,7 +257,7 @@ class Controle(BaseHTTPRequestHandler):
             self.responder(400, "botão desconhecido", "text/plain; charset=utf-8")
             return
         if apertar(tecla):
-            print("%s -> %s" % (nome.upper(), tecla), flush=True)
+            print("%s  ->  tecla %s" % (nome.upper(), tecla), flush=True)
             self.responder(200, "ok", "text/plain; charset=utf-8")
         else:
             self.responder(500, "erro", "text/plain; charset=utf-8")
