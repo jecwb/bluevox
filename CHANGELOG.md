@@ -2,7 +2,18 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.13.2 - 27/12/2026
+## v2.14.0 - 28/12/2026
+
+### Novo
+- **Pedal USB de 3 (como o Fs23-p) no PC da TV**, junto com o controle do celular. Programado para as teclas Q, W e E, da esquerda para a direita:
+  - **Esquerdo (Q):** na lista sobe a escolha, na música rola a letra para cima.
+  - **Meio (W):** na lista abre a música marcada, na música volta para a lista.
+  - **Direito (E):** na lista desce a escolha, na música rola a letra para baixo, sem trocar de música no fim.
+  - Com a auto rolagem ligada, os pedais pulam a letra e ela continua dali.
+- Em Cores e ajustes, a lista do Ensinar ganhou **↩️ Entrar e sair**, para pedal que manda outras teclas.
+- CONTROLE-REMOTO.md, passo 5: como programar o pedal (footswitch no Linux, se o modelo for compatível, ou o programa do Windows) ou ensinar a página.
+
+## v2.13.2 - 27/12/2026 (commit 3ca4cb4)
 
 ### Novo
 - **Velocidade da auto rolagem no controle do celular**: dois botões pequenos no topo, com um velocímetro (agulha para a esquerda = mais devagar, para a direita = mais rápido). Cada toque muda 10%, de 50% a 300%, guardado no aparelho, e a TV mostra a velocidade.

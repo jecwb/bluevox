@@ -2238,7 +2238,7 @@ html.tela-em-pe .music-name{font-size:30px}
     <footer class="footer">
         <div class="footer-info">
             <span id="music-count-footer" class="music-count-footer"></span>
-            <span class="copyright">© 2025 BlueVox - Versão 2.13.2 - By Jeferson</span>
+            <span class="copyright">© 2025 BlueVox - Versão 2.14.0 - By Jeferson</span>
         </div>
     </footer>
 
@@ -2876,6 +2876,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             if (tecla === 'm' || tecla === 'v' || tecla === 'b') { e.preventDefault(); if (!e.repeat) somPeloControle(tecla); return; }
             // v2.13.2: R (rápido) e L (lento) mudam a velocidade da auto rolagem, ligada ou não
             if (tecla === 'r' || tecla === 'l') { e.preventDefault(); ajustarVelocidadeRolagem(tecla === 'r' ? 1 : -1); return; }
+            // v2.14.0: pedal USB de 3 (Q esquerdo, W meio, E direito): sobe, volta para a lista, desce
+            if (PEDAL3[tecla]) { e.preventDefault(); executarAcaoPedal(PEDAL3[tecla], e.repeat); return; }
             if (tecla === 'h') { e.preventDefault(); if (!e.repeat) { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); } }
             else if (tecla === 't') { e.preventDefault(); if (!e.repeat) mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); }
             else if (tecla === '+' || tecla === '-') { e.preventDefault(); mostrarAvisoBotao(mudarTamanhoLetra(tecla === '+' ? 1 : -1)); }
@@ -2894,6 +2896,8 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 
         // v2.12.0: pular para um ponto da letra (0 = início, 100 = fim), pela barra do controle do celular
         let posicaoDigitos = null, posicaoTempo = null;
+        // v2.14.0: teclas do pedal de 3 (programado para Q, W e E, da esquerda para a direita)
+        const PEDAL3 = { q: 'subir', w: 'entrarSair', e: 'descer' };
 
         // ===== v2.13.0: metrônomo, VS e baquetas pelo controle do celular =====
         function bpmDaMusicaAberta() {
@@ -3055,6 +3059,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             ['home', '6. 🏠 Voltar para a lista'],
             ['avancar', '▶ Avançar: rola a letra e, no fim, vai para a próxima'],
             ['voltar', '◀ Voltar: rola para cima e, no início, volta uma'],
+            ['entrarSair', '↩️ Entrar e sair: na lista abre a música marcada, na música volta para a lista'],
             ['scroll', '📜 Liga e desliga o scroll automático'],
             ['letraMais', '🔠 Letra maior (um passo)'],
             ['letraMenos', '🔡 Letra menor (um passo)']
@@ -3268,6 +3273,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             return `${pos + 1}. ${musicas[selecaoCatalogo].nome}`;
         }
         function acaoNoCatalogo(acao, porTeclado) {
+            if (acao === 'entrarSair') { acao = 'proxima'; porTeclado = true; }
             const lista = indicesCatalogo();
             if (!lista.length) { mostrarAvisoBotao('Nenhuma música na lista'); return; }
             const temBotaoAbrir = porTeclado || !!controlesPedal.proxima;
@@ -3325,12 +3331,13 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             else if (tecla === 't') acao = 'letra';
             else if (tecla === '+') acao = 'letraMais';
             else if (tecla === '-') acao = 'letraMenos';
+            else if (PEDAL3[tecla]) acao = PEDAL3[tecla];
             if (!acao) return;
             const ehLetra = acao === 'letra' || acao === 'letraMais' || acao === 'letraMenos';
             // Sem setlist e sem músicas na lista, as setas continuam rolando a página como sempre
             if (!setlist.length && !itensCatalogo().length && !ehLetra) return;
             e.preventDefault();
-            if (e.repeat && (acao === 'proxima' || acao === 'home' || acao === 'letra')) return;
+            if (e.repeat && (acao === 'proxima' || acao === 'home' || acao === 'letra' || acao === 'entrarSair')) return;
             acaoNaLista(acao, true);
         }
 
@@ -3339,6 +3346,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             if (acao === 'letra') { mostrarAvisoBotao('🔠 ' + trocarTamanhoLetra()); return; }
             if (acao === 'letraMais' || acao === 'letraMenos') { mostrarAvisoBotao(mudarTamanhoLetra(acao === 'letraMais' ? 1 : -1)); return; }
             if (!setlist.length) { acaoNoCatalogo(acao, porTeclado); return; }
+            if (acao === 'entrarSair') { acao = 'proxima'; porTeclado = true; } // pedal do meio: na lista abre a marcada
             // Quem só tem os 2 pedais antigos (sem botão de abrir) continua abrindo a música com qualquer toque
             const temBotaoAbrir = porTeclado || !!controlesPedal.proxima;
             if (!temBotaoAbrir && acao !== 'scroll') {
@@ -3372,6 +3380,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
             else if (acao === 'descer') mostrarAvisoBotao('⬇️ ' + rolarLetra(1));
             else if (acao === 'subir') mostrarAvisoBotao('⬆️ ' + rolarLetra(-1));
             else if (repetido) return;
+            else if (acao === 'entrarSair') { mostrarAvisoBotao('🏠 Lista'); voltarParaLista(); }
             else if (acao === 'proxima' || acao === 'anterior') {
                 if (!setlist.length) { if (!vizinhaNoCatalogo(acao === 'proxima' ? 1 : -1)) mostrarAvisoBotao('Setlist vazio'); return; }
                 if (acao === 'proxima') proximaMusica(); else musicaAnterior();
@@ -7282,6 +7291,7 @@ CHEIRO DE MOFO E LIXO, SINTO TABACO NO AR |G|
 • Controle remoto pelo navegador do celular (5 botões grandes): veja CONTROLE-REMOTO.md no GitHub
 • Com a rolagem automática ligada, Enter (o OK do controle) pausa, e Enter de novo continua do mesmo ponto
 • Teclas + e − (também as do teclado numérico, ou A e D): letra maior e menor em passos, de 60% a 210%, e o aparelho guarda
+• Pedal USB de 3 programado para Q, W e E: esquerdo sobe, meio entra na música e volta para a lista, direito desce
 • Velocidade da auto rolagem pelo controle do celular (teclas R mais rápido e L mais devagar), ligada ou não
 • Micro botões do controle do celular (teclas M, V e B): metrônomo no BPM da música, VS e baquetas (contagem de 4 no BPM)
 • Barra do controle do celular: arraste para pular para qualquer ponto da letra (a TV recebe P e o número, como P047 para 47%)

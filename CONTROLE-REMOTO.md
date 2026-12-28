@@ -97,6 +97,53 @@ FIM
 
 Depois de reiniciar, o controle já fica ligado. O endereço do celular fica anotado no arquivo `~/bluevox-controle/controle.log` (para ver: `tail ~/bluevox-controle/controle.log`). Ele também aparece em **Menu > Preferências > Aplicativos de sessão**, onde dá para desligar.
 
+## 5. Pedal USB de 3 (Fs23-p) no PC da TV
+
+O pedal funciona junto com o controle do celular. Os dois só apertam teclas no PC, então dá para usar os dois ao mesmo tempo.
+
+| Pedal | Tecla | Na lista | Na música |
+|---|---|---|---|
+| Esquerdo | Q | sobe a escolha | rola a letra para cima |
+| Meio | W | abre a música marcada | volta para a lista |
+| Direito | E | desce a escolha | rola a letra para baixo |
+
+Com a auto rolagem ligada, os pedais pulam a letra e a rolagem continua dali. No fim da letra o pedal direito não troca de música.
+
+### Passo 1: ligar e ver o que ele manda
+Ligue o pedal num USB do PC da TV (se o pedestal for longe, use uma extensão USB). Abra o editor de texto e pise em cada pedal.
+- Se aparecer **q**, **w** e **e**, está pronto. Pule para o passo 3.
+- Se aparecer outra coisa, ou nada, programe o pedal (passo 2) ou ensine a página (passo 2b).
+
+### Passo 2: programar o pedal para Q, W e E
+A programação fica gravada no próprio pedal, então basta fazer uma vez.
+
+**No Linux, com o programa footswitch.** Ele funciona com vários pedais desse tipo, mas não tenho certeza de que funciona com esse modelo. Primeiro veja o número do pedal no terminal:
+```
+lsusb
+```
+Se aparecer um destes números: `0c45:7403`, `0c45:7404`, `413d:2107`, `1a86:e026` ou `3553:b001`, ele deve funcionar. Cole no terminal:
+```
+sudo apt install git make gcc libhidapi-dev
+git clone https://github.com/rgerganov/footswitch
+cd footswitch && make && sudo make install
+footswitch -1 -k q -2 -k w -3 -k e
+footswitch -r
+```
+O último comando mostra o que cada pedal ficou mandando. Se aparecer outro número no `lsusb`, ou o footswitch disser que não achou o pedal, use o jeito abaixo.
+
+**No Windows, com o programa que vem com o pedal.** Coloque o pedal 1 (esquerdo) na tecla Q, o pedal 2 (meio) na tecla W e o pedal 3 (direito) na tecla E. Salve e leve o pedal para o PC da TV.
+
+### Passo 2b: ensinar a página (sem programar o pedal)
+Se o pedal já manda alguma tecla, a página pode aprender. Na página da TV, abra **Cores e ajustes**, parte do pedal USB, e use **Ensinar**:
+- **⬆️ Rolar a letra para cima:** pise no pedal esquerdo.
+- **⬇️ Rolar a letra para baixo:** pise no pedal direito.
+- **↩️ Entrar e sair:** pise no pedal do meio.
+
+Evite ensinar as setas ↑ e ↓, porque o CIMA e o BAIXO do celular usam essas teclas e passariam a fazer a mesma coisa que o pedal.
+
+### Passo 3: testar
+Na lista, pise no direito e no esquerdo para escolher e no meio para abrir. Na música, os pedais da ponta rolam a letra e o do meio volta para a lista.
+
 ## Bom saber
 
 - Só as 12 teclas do controle podem ser apertadas (↑, ↓, Enter, H, Espaço, A, D, M, V, B, L e R), mais a barra, que manda só um número de 0 a 100 (vira as teclas P e 3 dígitos, como P047). O programa não aceita outro comando. No terminal aparece cada toque e a tecla enviada, por exemplo `MAIOR  ->  tecla a`.
