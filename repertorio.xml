@@ -3,8 +3,8 @@
   <info>
     <aplicacao>Repertório BlueVox</aplicacao>
     <versao>2.0</versao>
-    <dataExportacao>2026-12-30T19:18:35.610Z</dataExportacao>
-    <totalMusicas>18</totalMusicas>
+    <dataExportacao>2026-12-30T19:47:11.232Z</dataExportacao>
+    <totalMusicas>19</totalMusicas>
   </info>
   <musicas>
     <musica>
@@ -61,6 +61,47 @@ Dry Ending: 2x | Full Band (Guitar Drive)
 
 (All stop — Band Hit)]]></notas>
       <dataCriacao></dataCriacao>
+    </musica>
+    <musica>
+      <nome><![CDATA[DEPOIS DA TORMETA]]></nome>
+      <letra><![CDATA[O céu fechou, o mar rugiu  
+O vento forte nos perseguiu  
+Velas ao alto, vamos lutar  
+Não há caminho pra recuar  
+
+O frio corta, a noite vem  
+Mas nossa força nos mantém  
+O horizonte vamos buscar  
+Enquanto houver mar,
+Vamos navegar!
+
+O trovão veio nos desafiar  
+Mil ondas tentam nos derrubar  
+Mas nossa história não vai morrer  
+Ainda temos muito pra viver!
+
+E o vento vai passar...  
+O sol vai despertar...
+
+O MAR SE ACALMOU...
+O MAR SE ACALMOU...
+
+[R]DEPOIS DA TORMENTA!  
+[R]VEM A CALMARIA!
+[R]O MAR VAI SE ACALMAR!  
+[R]O SOL VAI DESPERTAR!
+[R]DEPOIS DA TORMENTA!  
+[R]VAMOS NAVEGAR!
+
+O que passou não vai voltar  
+Novos caminhos vamos encontrar  
+Com o vento a nos guiar  
+Não temos medo de continuar!
+
+[R]REFRÃO]]></letra>
+      <bpm>200</bpm>
+      <dataCriacao>2026-12-30T19:45:52.077Z</dataCriacao>
+      <dataModificacao>2026-12-30T19:46:47.204Z</dataModificacao>
     </musica>
     <musica>
       <nome><![CDATA[DONOS DO MUNDO]]></nome>
