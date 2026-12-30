@@ -2,7 +2,12 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.14.0 - 28/12/2026
+## v2.14.1 - 30/12/2026
+
+### Repertório
+- **Nova música: OLHO ANIMAL** (Tom G), com os acordes de cada parte (verso, refrão marcado, base do solo e final) e a estrutura nas notas. A letra não está no arquivo, porque a música é publicada pela Patrulha do Espaço e este repositório é público: ela entra pelo Editar, no aparelho. Ainda sem BPM.
+
+## v2.14.0 - 28/12/2026 (commit cf22aaa)
 
 ### Novo
 - **Pedal USB de 3 (como o Fs23-p) no PC da TV**, junto com o controle do celular. Programado para as teclas Q, W e E, da esquerda para a direita:
