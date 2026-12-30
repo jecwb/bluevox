@@ -64,42 +64,55 @@ Dry Ending: 2x | Full Band (Guitar Drive)
     </musica>
     <musica>
       <nome><![CDATA[DEPOIS DA TORMETA]]></nome>
-      <letra><![CDATA[O céu fechou, o mar rugiu  
-O vento forte nos perseguiu  
-Velas ao alto, vamos lutar  
-Não há caminho pra recuar  
+      <letra><![CDATA[Intro:
+[|Gm|][|E♭|][|B♭|][|F|][|Gm|]
+[|Gm|][|E♭|][|D7|][|Gm|]
 
-O frio corta, a noite vem  
-Mas nossa força nos mantém  
-O horizonte vamos buscar  
-Enquanto houver mar,
-Vamos navegar!
+[|Gm|]O céu fechou, o mar [|F|]rugiu  
+[|Gm|]O vento forte nos [|F|]perseguiu  
+[|Gm|]Velas ao alto, vamos [|E♭|]lutar  
+Não [|B♭|]há caminho pra recuar  
 
-O trovão veio nos desafiar  
-Mil ondas tentam nos derrubar  
-Mas nossa história não vai morrer  
-Ainda temos muito pra viver!
+[|Gm|]O frio corta, a noite [|F|]vem  
+[|Cm|]Mas nossa força nos [|E♭|]mantém  
+[|F|]O horizonte vamos [|Gm|]buscar  
+Enquanto [|E♭|]houver mar,
+[|Gm|]Vamos [|F/G|]navegar![|Gm|][|F|]
 
-E o vento vai passar...  
-O sol vai despertar...
+[|E♭|]O trovão veio nos [|Gm|]desafiar  
+[|F|]Mil ondas tentam nos [|Gm|]derrubar  
+[|Cm|]Mas nossa história não [|Gm|]vai morrer  
+[|E♭|]Ainda temos [|D7|]muito pra [|Gm|]viver!
 
-O MAR SE ACALMOU...
-O MAR SE ACALMOU...
+[|Cm|]E o vento vai passar...[|Gm|]  
+[|E♭|]O sol vai despertar...[|B♭|]
 
-[R]DEPOIS DA TORMENTA!  
-[R]VEM A CALMARIA!
-[R]O MAR VAI SE ACALMAR!  
-[R]O SOL VAI DESPERTAR!
-[R]DEPOIS DA TORMENTA!  
-[R]VAMOS NAVEGAR!
+[|Gm|]O MAR SE [|E♭|]ACALMOU...[|F|][|Gm|]
+[|Gm|]O MAR SE [|E♭|]ACALMOU...[|D7|][|Gm|]
 
-O que passou não vai voltar  
-Novos caminhos vamos encontrar  
-Com o vento a nos guiar  
-Não temos medo de continuar!
+[R][|Gm|]DEPOIS DA [|E♭|]TORMENTA!  
+[R]VEM A [|F|]CALMARIA![|Gm|]
+[R][|Cm|]O MAR VAI SE [|Gm|]ACALMAR!  
+[R]O SOL [|E♭|]VAI DESPERTAR![|D7|]
+[R][|Gm|]DEPOIS DA [|E♭|]TORMENTA!  
+[R]VAMOS [|F|]NAVEGAR![|Gm|]
 
-[R]REFRÃO]]></letra>
+Solo:
+[|Gm|][|E♭|][|F|][|Gm|]
+[|Cm|][|Gm|][|E♭|][|D7|]
+
+[|Gm|]O que passou não vai [|E♭|]voltar  
+[|F|]Novos caminhos vamos [|Gm|]encontrar  
+[|Cm|]Com o vento a nos guiar[|Gm|]  
+[|E♭|]Não temos medo de [|D7|]continuar!
+
+[R]REFRÃO
+[|Gm|]Vamos [|E♭|]navegar![|F|][|Gm|]
+
+Final:
+[|Gm|][|E♭|][|D7|][|Gm|]]]></letra>
       <bpm>200</bpm>
+      <notas><![CDATA[Tom: Gm]]></notas>
       <dataCriacao>2026-12-30T19:45:52.077Z</dataCriacao>
       <dataModificacao>2026-12-30T19:46:47.204Z</dataModificacao>
     </musica>

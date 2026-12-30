@@ -2,7 +2,13 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.14.1 - 30/12/2026
+## v2.14.2 - 30/12/2026
+
+### Repertório
+- **DEPOIS DA TORMETA**: cifra em Gm na letra que estava no repertório, com o acorde antes da palavra, refrão marcado, intro, solo e final como linhas de acordes, e "Tom: Gm" nas notas. A letra ficou como estava; só entrou a última linha "Vamos navegar!" depois do REFRÃO, que estava na cifra.
+- Olho Animal: a letra foi colada pela banda direto no GitHub.
+
+## v2.14.1 - 30/12/2026 (commit b56a251)
 
 ### Repertório
 - **Nova música: OLHO ANIMAL** (Tom G), com os acordes de cada parte (verso, refrão marcado, base do solo e final) e a estrutura nas notas. A letra não está no arquivo, porque a música é publicada pela Patrulha do Espaço e este repositório é público: ela entra pelo Editar, no aparelho. Ainda sem BPM.
