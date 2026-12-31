@@ -1,5 +1,5 @@
 #!/bin/sh
-# BlueVox na TV (v2.11.5): abre a página das letras em tela cheia no monitor da TV
+# BlueVox na TV (v2.16.0): abre a página das letras em tela cheia no monitor da TV
 # e liga o controle remoto do celular. Se já estiverem abertos, fecha os dois e abre de novo.
 # Outras janelas do navegador não são fechadas, porque a TV usa um perfil só dela
 # (a primeira vez pede a senha da banda e o Update do Repertório).
@@ -16,7 +16,8 @@ PASTA="$HOME/bluevox-controle"
 PERFIL="$HOME/.config/bluevox-tv"
 CLASSE="BlueVoxTV"
 
-TERMINAL=$(xdotool getactivewindow 2>/dev/null)
+TERMINAL=""
+[ -t 0 ] && TERMINAL=$(xdotool getactivewindow 2>/dev/null)   # só esconde o terminal se veio de um
 
 # ----- monitores (xrandr --listmonitors) -----
 # cada linha vira: numero nome largura altura x y principal

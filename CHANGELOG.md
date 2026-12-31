@@ -2,7 +2,17 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.15.0 - 31/12/2026
+## v2.16.0 - 31/12/2026
+
+### Novo
+- **Instalador para Raspberry Pi** (controle-remoto/instalar-raspberry.sh): com um comando, deixa o Raspberry igual ao PC da TV, com a página em tela cheia e o controle do celular que o app acha sozinho.
+  - Instala o xdotool, o Chromium e o resto, baixa o controle.py e o iniciar.sh, põe o atalho na área de trabalho e, se você quiser, abre tudo sozinho ao ligar.
+  - Troca a área de trabalho de Wayland para X11 se precisar (o controle aperta teclas com o xdotool, que só funciona na X11), deixa a tela sem apagar e gira o monitor se ele ficar em pé.
+  - Se o Raspberry já abria o BlueVox pelo passo 6 antigo, guarda aquele arquivo e usa o novo, para não abrir duas vezes.
+- RASPBERRY.md: seção "Estúdio completo" com o passo a passo.
+- iniciar.sh: quando abre sozinho ao ligar (sem terminal), não minimiza outra janela.
+
+## v2.15.0 - 31/12/2026 (commit ed8dd14)
 
 ### Novo
 - **App Android "Controle BlueVox"** (app/controle-bluevox.apk): procura o PC da TV na Wi-Fi, mostra numa lista (nome do PC e endereço, o último usado primeiro) e, com um toque, abre o controle em tela cheia com a tela sempre acesa. O botão voltar leva para a lista. Também dá para digitar o endereço.

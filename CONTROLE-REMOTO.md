@@ -23,6 +23,8 @@ Funciona em Linux com X11, como o Linux Mint MATE. O celular e o PC precisam est
 
 A bolinha ao lado de BLUEVOX, no alto, fica verde quando o PC respondeu e vermelha quando não respondeu.
 
+Num **Raspberry Pi**, há um instalador que faz tudo isso sozinho: veja "Estúdio completo" no RASPBERRY.md.
+
 ## 1. Baixar e ligar (no PC)
 
 Abra o Terminal e cole:

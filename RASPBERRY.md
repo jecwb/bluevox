@@ -4,6 +4,26 @@ Passo a passo para deixar um Raspberry Pi 3 ligado num monitor, abrindo o Repert
 
 Na primeira vez você vai precisar de teclado e mouse ligados no Raspberry. Depois de pronto, só o pedal basta.
 
+## Estúdio completo: letras na TV + controle do celular (v2.16.0)
+
+Para um Raspberry igual ao PC da TV: a página em tela cheia e o controle do celular (o app **Controle BlueVox** acha o Raspberry sozinho na Wi-Fi). Faça o passo 1 abaixo e depois:
+
+1. Ligue teclado e mouse no Raspberry e conecte na internet (Wi-Fi ou cabo), na mesma rede do celular.
+2. Abra o **Terminal** e cole:
+```
+wget -O instalar.sh https://raw.githubusercontent.com/jecwb/bluevox/main/controle-remoto/instalar-raspberry.sh
+sh instalar.sh
+```
+3. Responda às perguntas:
+   - Se ele avisar que a área de trabalho usa **Wayland**, responda **s**. O Raspberry troca para X11 e reinicia. Abra o Terminal e rode `sh instalar.sh` de novo. O controle precisa da X11 para apertar as teclas na página.
+   - **Monitor em pé?** Enter para não, **s** para sim.
+   - **Abrir sozinho ao ligar?** Enter para sim.
+4. Reinicie: `sudo reboot`. A página abre em tela cheia e o controle liga sozinho.
+5. Na primeira vez, digite a senha da banda e faça o **Update do Repertório**, com teclado e mouse. Se quiser o show sem internet, toque também em **Preparar para o show**.
+6. No celular, abra o app **Controle BlueVox** e toque no nome do Raspberry (normalmente `raspberrypi`).
+
+O instalador também põe o atalho **BlueVox (TV e controle)** na área de trabalho e deixa a tela sem apagar. Para atualizar o BlueVox depois, rode `sh instalar.sh` de novo. Se o Raspberry já estava abrindo o BlueVox do jeito antigo (passo 6), o instalador guarda esse arquivo com o nome `bluevox.desktop.antigo` e passa a usar o novo, para não abrir duas vezes. A placa de botões e o pedal continuam funcionando junto (passos 7 e 8).
+
 ## 1. Instalar o sistema
 
 1. No computador, baixe o **Raspberry Pi Imager** em raspberrypi.com/software.
