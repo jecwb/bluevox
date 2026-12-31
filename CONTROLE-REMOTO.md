@@ -64,13 +64,26 @@ gio set "$DESK/controle-bluevox.desktop" metadata::trusted true
 - **Em qual monitor:** a página abre no **HDMI-1**. O terminal mostra a lista de monitores numerada (por exemplo `1: VGA-1` e `2: HDMI-1`). Para trocar, mude a linha `MONITOR="HDMI-1"` no começo do `~/bluevox-controle/iniciar.sh` para o nome ou o número da lista, ou ponha no atalho: `Exec=sh .../iniciar.sh 1`. Se o monitor não existir, abre no principal e avisa.
 - **Com Firefox**, para mudar de monitor é preciso o wmctrl: `sudo apt install wmctrl`.
 
-## 2. No celular
+## 2. No celular: app Controle BlueVox
 
-1. Abra o navegador (Chrome) e digite o endereço que apareceu no terminal.
-2. Toque nos 3 pontinhos do Chrome e em **Adicionar à tela inicial**. O controle passa a abrir como um app.
-3. Se a bolinha no alto ficar vermelha, confira se o programa está ligado no PC e se os dois estão na mesma Wi-Fi.
+O app procura o PC da TV na Wi-Fi sozinho. Ele mostra o PC numa lista, você toca nele e o controle abre em tela cheia.
 
-O endereço pode mudar se o roteador der outro número para o PC. Para não mudar, reserve o IP do PC no roteador (procure por "DHCP" ou "IP fixo" nas configurações do roteador).
+**Instalar (uma vez):**
+1. No celular, abra no Chrome: https://jecwb.github.io/bluevox/app/controle-bluevox.apk
+2. Toque em **Baixar** e depois em **Abrir**.
+3. O Android avisa que o app não veio da loja. Toque em **Configurações**, ligue **Permitir desta fonte** e volte para **Instalar**. Se aparecer um aviso do Play Protect, toque em **Instalar assim mesmo** (o app só fala com o PC da TV na sua Wi-Fi).
+
+**Usar:**
+1. Ligue o controle no PC da TV pelo atalho.
+2. Abra o app **Controle BlueVox** no celular, na mesma Wi-Fi.
+3. Toque no nome do PC que aparecer. O último usado aparece primeiro.
+4. O botão **voltar** do celular leva de volta para a lista de PCs.
+
+Se o app não achar o PC, toque em **Procurar de novo**. Se ainda assim não achar, use **Digitar o endereço** com o número que o terminal mostra, como `192.168.0.10`.
+
+**Sem o app (pelo navegador):** abra no Chrome o endereço que apareceu no terminal, como `http://192.168.0.10:8080`. Nos 3 pontinhos, **Adicionar à tela inicial** deixa o controle com cara de app. Se a bolinha no alto ficar vermelha, confira se o programa está ligado no PC e se os dois estão na mesma Wi-Fi.
+
+O endereço pode mudar se o roteador der outro número para o PC. O app acha o PC de novo sozinho; no navegador, reserve o IP do PC no roteador (procure por "DHCP" ou "IP fixo").
 
 ## 3. Se o celular não abrir a página
 
@@ -78,7 +91,10 @@ O Linux Mint vem com o firewall desligado. Se você ligou o firewall (ufw), libe
 
 ```
 sudo ufw allow 8080/tcp
+sudo ufw allow 50808/udp
 ```
+
+A porta 50808 é a que o app usa para achar o PC. Sem ela o app ainda acha, só demora um pouco mais.
 
 ## 4. Ligar sozinho quando o PC liga
 

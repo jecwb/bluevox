@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Controle remoto do Repertório BlueVox (v2.13.2)
+Controle remoto do Repertório BlueVox (v2.15.0)
 
 Roda no PC que mostra a página do BlueVox (Linux com X11, como o Linux Mint MATE).
 O celular abre http://IP-DO-PC:8080 no navegador e vira um controle de TV:
@@ -13,6 +13,8 @@ Cada toque vira uma tecla na página, com o xdotool, igual ao KDE Connect.
 
 Só estas 12 teclas podem ser apertadas. Nada que o celular mandar vira outro comando.
 A barra manda só um número de 0 a 100, que vira as teclas P e 3 dígitos (P047 = 47%).
+O app Android "Controle BlueVox" acha este PC sozinho na rede (v2.15.0): pergunta
+na porta UDP 50808 e, se a rede não deixar, procura quem responde em /ping na porta 8080.
 Usa só o Python 3 que já vem no sistema. Passo a passo em CONTROLE-REMOTO.md.
 """
 import json
@@ -26,8 +28,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 from urllib.parse import parse_qs
 
-VERSAO = "2.13.2"
+VERSAO = "2.15.0"
 PORTA = 8080
+PORTA_BUSCA = 50808  # o app pergunta "BLUEVOX?" nesta porta UDP e este PC responde
 
 # botão do celular -> tecla do xdotool (lista fechada)
 TECLAS = {
@@ -399,6 +402,9 @@ class Controle(BaseHTTPRequestHandler):
         caminho = self.path.split("?", 1)[0]
         if caminho in ("/", "/index.html"):
             self.responder(200, PAGINA, "text/html; charset=utf-8")
+        elif caminho == "/ping":
+            # o app Android usa para achar este PC na rede
+            self.responder(200, json.dumps(apresentacao(self.server.server_address[1])), "application/json")
         elif caminho == "/manifest.json":
             self.responder(200, json.dumps(MANIFEST), "application/manifest+json")
         else:
@@ -444,6 +450,30 @@ class Controle(BaseHTTPRequestHandler):
         pass  # sem uma linha por pedido no terminal
 
 
+def apresentacao(porta):
+    """Quem é este PC, para o app mostrar na lista."""
+    return {"app": "bluevox-controle", "nome": socket.gethostname(), "porta": porta, "versao": VERSAO}
+
+
+def responder_buscas(porta_http):
+    """Responde ao app Android que procura o controle na rede (só lê "BLUEVOX?" e responde quem é)."""
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("0.0.0.0", PORTA_BUSCA))
+    except OSError as e:
+        print("Aviso: o app não vai achar este PC pela porta %d (%s), mas acha pela busca na porta %d." % (PORTA_BUSCA, e, porta_http), flush=True)
+        return
+    resposta = json.dumps(apresentacao(porta_http)).encode("utf-8")
+    while True:
+        try:
+            dados, origem = sock.recvfrom(64)
+            if dados.strip() == b"BLUEVOX?":
+                sock.sendto(resposta, origem)
+        except OSError:
+            pass
+
+
 class Servidor(ThreadingMixIn, HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -466,8 +496,9 @@ def main():
         print("Não consegui abrir a porta %d: %s" % (porta, e))
         print("Talvez o controle já esteja rodando. Feche o outro ou use outra porta: python3 controle.py 8081")
         sys.exit(1)
+    threading.Thread(target=responder_buscas, args=(porta,), daemon=True).start()
     print("Controle remoto BlueVox %s ligado." % VERSAO, flush=True)
-    print("No celular (mesma Wi-Fi), abra:  http://%s:%d" % (ip_da_rede(), porta), flush=True)
+    print("No celular (mesma Wi-Fi), abra o app Controle BlueVox ou o endereço:  http://%s:%d" % (ip_da_rede(), porta), flush=True)
     print("Deixe a página do BlueVox na frente na tela. Para desligar: Ctrl+C", flush=True)
     try:
         servidor.serve_forever()

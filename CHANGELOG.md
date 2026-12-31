@@ -2,7 +2,16 @@
 
 A versão que está no ar aparece no rodapé da página. O commit de cada versão está indicado abaixo, para criar a tag com o mesmo número no GitHub.
 
-## v2.14.2 - 30/12/2026
+## v2.15.0 - 31/12/2026
+
+### Novo
+- **App Android "Controle BlueVox"** (app/controle-bluevox.apk): procura o PC da TV na Wi-Fi, mostra numa lista (nome do PC e endereço, o último usado primeiro) e, com um toque, abre o controle em tela cheia com a tela sempre acesa. O botão voltar leva para a lista. Também dá para digitar o endereço.
+  - Acha o PC de dois jeitos ao mesmo tempo: pergunta por broadcast na porta UDP 50808 e procura quem responde /ping na porta 8080 na rede local.
+  - Funciona do Android 4.1 em diante. Código em app-android/, montado com build.sh, sem Android Studio.
+- **controle.py**: responde ao app (porta UDP 50808, só à pergunta "BLUEVOX?") e ganhou o endereço /ping, que diz o nome do PC e a versão.
+- CONTROLE-REMOTO.md: como instalar e usar o app, e a porta 50808 no firewall.
+
+## v2.14.2 - 30/12/2026 (commit 787e38d)
 
 ### Repertório
 - **DEPOIS DA TORMETA**: cifra em Gm na letra que estava no repertório, com o acorde antes da palavra, refrão marcado, intro, solo e final como linhas de acordes, e "Tom: Gm" nas notas. A letra ficou como estava; só entrou a última linha "Vamos navegar!" depois do REFRÃO, que estava na cifra.
